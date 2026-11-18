@@ -1,0 +1,37 @@
+[
+  {
+    "ticket_id": "DEV-0006",
+    "channel": "email",
+    "subject": "Environment variable not being read",
+    "body": "Where should secrets be stored so they do not appear in the logs? At the moment ours are being printed at startup and I am not comfortable with that.",
+    "received_at": "2026-04-23T08:26:00Z",
+    "customer_id": "CUST-1258",
+    "customer_name": "Lucas Mendez",
+    "customer_tier": "standard",
+    "customer_region": "europe",
+    "language_fluency": "fluent"
+  },
+  null,
+  "just a string",
+  {
+    "ticket_id": "SAMPLE-EMPTY",
+    "channel": "chat",
+    "body": ""
+  },
+  {
+    "channel": "fax",
+    "body": "caf\u00e9 \ud83d\ude80 \u0000 d\u00e9ploiement"
+  },
+  {
+    "ticket_id": "DEV-0019",
+    "channel": "docs_comment",
+    "subject": "Remove a departing team member",
+    "body": "What is the best pizza topping?",
+    "received_at": "2026-05-17T16:33:00Z",
+    "customer_id": "CUST-1254",
+    "customer_name": "Caleb Mendez",
+    "customer_tier": "standard",
+    "customer_region": "north_america",
+    "language_fluency": "fluent"
+  }
+]

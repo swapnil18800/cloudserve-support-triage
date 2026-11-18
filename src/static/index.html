@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CloudServe support triage</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --panel: #ffffff; --ink: #16202c; --muted: #5b6776; --line: #dfe3e8;
+    --accent: #2456c9; --ok: #17794a; --ok-bg: #e4f4ea; --warn: #8a5a00; --warn-bg: #fdf0d2;
+    --stop: #a8261d; --stop-bg: #fbe4e1; --code: #f0f2f5;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #11151b; --panel: #1a2029; --ink: #e8ecf1; --muted: #9aa6b4; --line: #2c3541;
+      --accent: #7ea6ff; --ok: #6fd49b; --ok-bg: #16352a; --warn: #f0c466; --warn-bg: #3a2f14;
+      --stop: #ff8f85; --stop-bg: #40201d; --code: #232b36;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 -apple-system, "Segoe UI", Roboto, sans-serif; }
+  header { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between;
+           padding: 14px 20px; border-bottom: 1px solid var(--line); background: var(--panel); }
+  h1 { font-size: 18px; margin: 0; }
+  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0 0 10px; }
+  main { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 16px; padding: 16px 20px; max-width: 1400px; margin: 0 auto; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; padding: 16px; } }
+  section { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px; min-width: 0; }
+  .full { grid-column: 1 / -1; }
+  button { font: inherit; cursor: pointer; border-radius: 7px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); padding: 6px 11px; }
+  button:hover { border-color: var(--accent); }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; padding: 9px 18px; }
+  @media (prefers-color-scheme: dark) { button.primary { color: #0d1320; } }
+  button:disabled { opacity: .55; cursor: progress; }
+  .samples { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+  textarea { width: 100%; height: 300px; resize: vertical; font: 13px/1.45 ui-monospace, Menlo, Consolas, monospace;
+             background: var(--code); color: var(--ink); border: 1px solid var(--line); border-radius: 7px; padding: 10px; }
+  .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 12px; }
+  .badge { display: inline-block; padding: 3px 10px; border-radius: 999px; font-weight: 600; font-size: 13px; }
+  .auto_respond { color: var(--ok); background: var(--ok-bg); }
+  .escalate { color: var(--warn); background: var(--warn-bg); }
+  .block { color: var(--stop); background: var(--stop-bg); }
+  .status { font-size: 13px; color: var(--muted); display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin: 14px 0; }
+  .fact { background: var(--code); border-radius: 7px; padding: 8px 10px; }
+  .fact b { display: block; font-size: 12px; color: var(--muted); font-weight: 500; }
+  pre { white-space: pre-wrap; overflow-wrap: anywhere; background: var(--code); border-radius: 7px; padding: 12px; margin: 0;
+        font: 13.5px/1.55 -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { font-size: 12.5px; padding: 2px 9px; border-radius: 999px; border: 1px solid var(--line); }
+  .chip.pass { color: var(--ok); } .chip.fail { color: var(--stop); border-color: var(--stop); font-weight: 600; }
+  .block-title { margin: 16px 0 6px; font-weight: 600; }
+  .scroll { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 500; white-space: nowrap; }
+  td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .muted { color: var(--muted); }
+  .empty { color: var(--muted); padding: 30px 0; text-align: center; }
+  a { color: var(--accent); }
+</style>
+</head>
+<body>
+<header>
+  <h1>CloudServe support triage</h1>
+  <div class="status">
+    <span id="health">Checking status…</span>
+    <button id="kill" type="button">Kill switch</button>
+    <a href="/docs">API docs</a>
+    <a href="/metrics">Metrics</a>
+  </div>
+</header>
+
+<main>
+  <section>
+    <h2>Ticket</h2>
+    <div class="samples" id="samples"><span class="muted">Loading samples…</span></div>
+    <textarea id="ticket" spellcheck="false" aria-label="Ticket JSON"></textarea>
+    <div class="row">
+      <button class="primary" id="send" type="button">Process ticket</button>
+      <span class="muted" id="hint">Pick a sample or edit the JSON, then process it.</span>
+    </div>
+  </section>
+
+  <section>
+    <h2>What the system did</h2>
+    <div id="result"><div class="empty">Nothing processed yet.</div></div>
+  </section>
+
+  <section class="full">
+    <h2>This session</h2>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>Ticket</th><th>Channel</th><th>Outcome</th><th>Intent</th><th>Confidence</th><th>Seconds</th><th>Why</th></tr></thead>
+        <tbody id="history"><tr><td colspan="7" class="muted">No tickets yet.</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; };
+const LABELS = { auto_respond: "Answered automatically", escalate: "Escalated to a person", block: "Blocked by a guardrail" };
+let killEngaged = false;
+let historyEmpty = true;
+
+async function refreshHealth() {
+  try {
+    const h = await (await fetch("/health")).json();
+    killEngaged = h.automatic_answers !== "on";
+    $("health").textContent = "Automatic answers: " + (killEngaged ? "OFF" : "on") +
+      " · Model provider: " + (h.model_provider_configured ? "configured" : "no key, drafts will escalate");
+    $("kill").textContent = killEngaged ? "Release kill switch" : "Engage kill switch";
+  } catch { $("health").textContent = "Server not reachable"; }
+}
+
+$("kill").onclick = async () => {
+  await fetch("/kill-switch", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ engaged: !killEngaged }) });
+  refreshHealth();
+};
+
+async function loadSamples() {
+  const box = $("samples");
+  try {
+    const samples = await (await fetch("/samples")).json();
+    box.replaceChildren();
+    samples.forEach((s, i) => {
+      const b = el("button", "", s.label);
+      b.type = "button";
+      b.onclick = () => { $("ticket").value = JSON.stringify(s.ticket, null, 2); };
+      box.append(b);
+      if (i === 0) b.click();
+    });
+  } catch { box.textContent = "Could not load samples."; }
+}
+
+function fact(label, value) { const d = el("div", "fact"); d.append(el("b", "", label), document.createTextNode(value ?? "n/a")); return d; }
+
+function render(o) {
+  const root = $("result");
+  root.replaceChildren();
+  root.append(el("span", "badge " + o.final_action, LABELS[o.final_action] || o.final_action));
+  root.append(el("p", "", o.reason));
+
+  const facts = el("div", "facts");
+  facts.append(
+    fact("Intent", o.intent || "n/a"),
+    fact("Confidence", o.confidence == null ? "n/a" : (o.confidence * 100).toFixed(1) + "%"),
+    fact("Urgency", o.urgency || "n/a"),
+    fact("Rule applied", o.rule || "n/a"),
+    fact("Time taken", o.latency_seconds.toFixed(2) + " s"),
+  );
+  root.append(facts);
+
+  const checks = Object.entries(o.guardrail_results || {});
+  if (checks.length) {
+    root.append(el("div", "block-title", "Guardrails"));
+    const chips = el("div", "chips");
+    checks.forEach(([name, status]) => chips.append(el("span", "chip " + status, name + ": " + status)));
+    root.append(chips);
+    Object.entries(o.guardrail_details || {}).forEach(([name, detail]) => root.append(el("p", "muted", name + " found: " + detail)));
+  }
+
+  if (o.response_text) {
+    root.append(el("div", "block-title", "Sent to the customer"));
+    root.append(el("pre", "", o.response_text));
+  } else if (o.briefing && Object.keys(o.briefing).length) {
+    const b = o.briefing;
+    root.append(el("div", "block-title", "Briefing for the support agent"));
+    const lines = [
+      "Summary: " + b.summary,
+      "Likely intent: " + b.likely_intent + (b.intent_confidence == null ? "" : " (" + (b.intent_confidence * 100).toFixed(0) + "%)"),
+      "Could also be: " + ((b.other_possibilities || []).map((a) => a.value + " " + (a.confidence * 100).toFixed(0) + "%").join(", ") || "nothing else"),
+      "Urgency: " + b.urgency + " · Customer: " + b.customer.tier + ", " + b.customer.region + ", via " + b.customer.channel,
+      "Not confident about: " + b.not_confident_about,
+    ];
+    root.append(el("pre", "", lines.join("\n")));
+    if (b.unsent_draft) {
+      root.append(el("div", "block-title", "Draft that was NOT sent"));
+      root.append(el("pre", "", b.unsent_draft.map((s) => "• " + s.text).join("\n")));
+    }
+  }
+
+  if ((o.retrieved_passages || []).length) {
+    root.append(el("div", "block-title", "Documentation found"));
+    const wrap = el("div", "scroll"), table = el("table"), body = el("tbody");
+    o.retrieved_passages.forEach((p) => {
+      const tr = el("tr");
+      tr.append(el("td", "", p.passage_id), el("td", "num", p.score.toFixed(2)),
+                el("td", "muted", (o.cited_passage_ids || []).includes(p.passage_id) ? "cited" : ""));
+      body.append(tr);
+    });
+    table.append(body); wrap.append(table); root.append(wrap);
+  }
+}
+
+function addHistory(o) {
+  const body = $("history");
+  if (historyEmpty) { body.replaceChildren(); historyEmpty = false; }
+  const tr = el("tr");
+  const outcome = el("td"); outcome.append(el("span", "badge " + o.final_action, o.final_action));
+  tr.append(el("td", "", o.ticket_id), el("td", "", o.channel), outcome, el("td", "", o.intent),
+            el("td", "num", o.confidence == null ? "n/a" : (o.confidence * 100).toFixed(0) + "%"),
+            el("td", "num", o.latency_seconds.toFixed(2)), el("td", "muted", o.reason));
+  body.prepend(tr);
+}
+
+$("send").onclick = async () => {
+  let payload;
+  try { payload = JSON.parse($("ticket").value); }
+  catch { payload = $("ticket").value; $("hint").textContent = "That is not valid JSON, so it was sent as raw text to show how bad input is handled."; }
+  $("send").disabled = true; $("send").textContent = "Processing…";
+  try {
+    const response = await fetch("/tickets", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+    const outcome = await response.json();
+    render(outcome); addHistory(outcome);
+  } catch (error) {
+    $("result").replaceChildren(el("div", "empty", "The server did not answer: " + error.message));
+  } finally {
+    $("send").disabled = false; $("send").textContent = "Process ticket"; refreshHealth();
+  }
+};
+
+refreshHealth();
+loadSamples();
+</script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+[
+  {
+    "ticket_id": "DEV-0015",
+    "channel": "email",
+    "subject": "Possible account compromise",
+    "body": "A former employee appears to still have access three weeks after leaving. We have found API calls made under their account. This is urgent.",
+    "received_at": "2026-04-05T22:42:00Z",
+    "customer_id": "CUST-1206",
+    "customer_name": "Jamal Schmidt",
+    "customer_tier": "standard",
+    "customer_region": "north_america",
+    "language_fluency": "fluent"
+  }
+]

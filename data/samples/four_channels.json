@@ -1,0 +1,50 @@
+[
+  {
+    "ticket_id": "DEV-0006",
+    "channel": "email",
+    "subject": "Environment variable not being read",
+    "body": "Where should secrets be stored so they do not appear in the logs? At the moment ours are being printed at startup and I am not comfortable with that.",
+    "received_at": "2026-04-23T08:26:00Z",
+    "customer_id": "CUST-1258",
+    "customer_name": "Lucas Mendez",
+    "customer_tier": "standard",
+    "customer_region": "europe",
+    "language_fluency": "fluent"
+  },
+  {
+    "ticket_id": "DEV-0001",
+    "channel": "chat",
+    "subject": "",
+    "body": "builds that work last week are now fail during dependency resolution. we are having not change our code at all.",
+    "received_at": "2026-05-23T22:43:00Z",
+    "customer_id": "CUST-1131",
+    "customer_name": "Xin Kulkarni",
+    "customer_tier": "standard",
+    "customer_region": "latin_america",
+    "language_fluency": "non_fluent"
+  },
+  {
+    "ticket_id": "DEV-0019",
+    "channel": "docs_comment",
+    "subject": "Remove a departing team member",
+    "body": "A team member left earlier today and I want to make sure their access is fully removed, including anything they may have created.",
+    "received_at": "2026-05-17T16:33:00Z",
+    "customer_id": "CUST-1254",
+    "customer_name": "Caleb Mendez",
+    "customer_tier": "standard",
+    "customer_region": "north_america",
+    "language_fluency": "fluent"
+  },
+  {
+    "ticket_id": "DEV-0023",
+    "channel": "forum",
+    "subject": "User cannot access a project",
+    "body": "We are tightening permissions after a review and I want to understand how group membership interacts with directly assigned roles.",
+    "received_at": "2026-03-13T03:56:00Z",
+    "customer_id": "CUST-1035",
+    "customer_name": "Tomas Liu",
+    "customer_tier": "standard",
+    "customer_region": "north_america",
+    "language_fluency": "fluent"
+  }
+]

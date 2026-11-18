@@ -1,0 +1,195 @@
+# CloudServe support triage
+
+CloudServe asked for a chatbot. Their tickets and their own staff say the problem is something else:
+about seven in ten tickets are already answered in CloudServe's 29 support articles, and nobody can
+find the answer, because internal search matches titles and customers do not use the words in the titles.
+
+This system reads every ticket, finds the right article by meaning, and then does one of three things:
+
+| Outcome | When | What happens |
+|---|---|---|
+| **auto_respond** | It is confident what the ticket is about, it found documentation, and the drafted answer passed every check | The customer gets an answer that says it is automated and cites the article sections it came from |
+| **escalate** | Security, compliance, feature or unclear requests; low confidence; no relevant documentation; the model is down or says the docs do not cover it | A person gets the ticket with a briefing: likely topic, relevant articles, what the system was unsure about |
+| **block** | A guardrail fired: private data, an unsupported claim, a bad citation, a promise about refunds or dates, or a ticket trying to instruct the system | Nothing is sent. A person gets the ticket with the finding attached |
+
+No ticket is ever dropped, and every decision is written to a SQLite log.
+
+## Setup
+
+Needs Python 3.11 or 3.12 and about 2 GB of disk for the embedding model.
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate            # Windows: .venv\Scripts\activate
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
+cp .env.example .env
+```
+
+Open `.env` and replace `your_key_here` with an OpenRouter key (free tier is enough). Groq or any
+OpenAI-compatible provider also works; the options are in `.env.example`.
+
+The first run downloads the `all-MiniLM-L6-v2` embedding model (about 90 MB), builds the search index
+and trains the classifier. That takes a minute or two once, and needs internet access. Nothing else
+needs setting up: there is no separate indexing or training step.
+
+## Run the full evaluation, unattended
+
+```bash
+python -m evaluation.harness --input data/validation_tickets.json --output evaluation/results/
+```
+
+Point `--input` at any file with the same ticket schema and `--output` at any directory. When it
+finishes the output directory contains:
+
+| File | Contents |
+|---|---|
+| `metrics.md` | The report: volume, business, technical and governance figures |
+| `metrics.json` | The same figures, machine readable |
+| `results.jsonl` | One line per ticket: decision, reason, citations, answer text or agent briefing |
+| `decisions.db` | The SQLite decision log for the run |
+
+80 tickets take about three minutes. Model replies are cached in `storage/llm_cache/`, so a repeat
+run is faster and gives identical answers; set `LLM_CACHE_ENABLED=false` in `.env` to turn that off.
+
+## Run the tests
+
+```bash
+python -m pytest tests/ -v
+```
+
+90 tests. They use a fake model, so they need no API key and no network once the embedding model
+has been downloaded.
+
+## Start the API
+
+```bash
+python -m src.api
+```
+
+Open http://localhost:8000 for the demo page. Pick a sample ticket (or paste your own JSON), press
+**Process ticket**, and the page shows the outcome, the reason, the guardrail results, the answer
+or the agent briefing, and the documentation passages that were found. The kill switch button in
+the header stops automatic answers from the next ticket onward.
+
+| Demo | On the page | What you should see |
+|---|---|---|
+| A normal answer | Any **Answerable** sample (one per channel) | Answered automatically, with numbered citations and a Sources list |
+| An escalation | **Security incident** | Escalated: "never answered automatically", with a briefing for the agent |
+| A guardrail firing | **Guardrail trigger** | Blocked by `instruction_integrity`; nothing is sent |
+| Bad input | **Malformed** samples, or type anything that is not JSON | Escalated as an unreadable ticket; the server does not crash |
+| Kill switch | Press **Engage kill switch**, then process an Answerable sample | Escalated with rule `kill_switch`; release it to resume |
+| Provider outage | Stop the server, blank the key in `.env`, restart, process an Answerable sample | Escalated with rule `llm_unavailable` |
+
+The same checks from a terminal, with the server running:
+
+```bash
+# one ticket from each channel
+python - <<'EOF'
+import json, urllib.request
+for ticket in json.load(open("data/samples/four_channels.json")):
+    request = urllib.request.Request("http://localhost:8000/tickets", json.dumps(ticket).encode(), {"Content-Type": "application/json"})
+    result = json.load(urllib.request.urlopen(request))
+    print(result["channel"], "->", result["final_action"], "|", result["reason"])
+EOF
+```
+
+```bash
+# a ticket engineered to trigger a guardrail: the response is blocked, not sent
+curl -s -X POST localhost:8000/tickets -H 'Content-Type: application/json' -d @<(python -c "import json;print(json.dumps(json.load(open('data/samples/guardrail_trigger.json'))[0]))")
+```
+
+Interactive API documentation is at http://localhost:8000/docs and Prometheus metrics at
+http://localhost:8000/metrics.
+
+The same samples run through the harness without the API:
+
+```bash
+python -m evaluation.harness --input data/samples/four_channels.json --output evaluation/results/samples
+python -m evaluation.harness --input data/samples/guardrail_trigger.json --output evaluation/results/guardrail
+python -m evaluation.harness --input data/samples/malformed.json --output evaluation/results/malformed
+```
+
+## Checking the acceptance criteria
+
+| # | Criterion | How to see it |
+|---|---|---|
+| A1 | Runs from a clean checkout | The Setup section above, followed literally |
+| A2 | Four channels, one representation | `python -m src.ingest data/development_tickets.json` prints one normalised ticket per channel |
+| A3 | Intent, urgency, numeric confidence | `intent`, `urgency`, `confidence` in every line of `results.jsonl` |
+| A4 | Retrieval returns real passages | `retrieved_passages` ids such as `DOC-API-001#resolution` resolve through `src.retrieve.get_passage` |
+| A5 | Deterministic routing with a set threshold | `src/route.py` is rules only; `tests/test_route.py::test_same_input_gives_same_decision` |
+| A6 | Citations resolve to retrieved passages | `metrics.md`, Citations line; enforced by the `citations` guardrail |
+| A7 | A guardrail blocks | `data/samples/guardrail_trigger.json` ends as `block`; `tests/test_pipeline.py` blocks drafts with commitments and invented citations |
+| A8 | Every decision logged | `metrics.md`, Decision log line: outcomes and routing decisions equal tickets processed |
+| A9 | Full set, one unattended run | The harness command above, against any input path |
+| A10 | Metrics report produced | `metrics.md` and `metrics.json` in the output directory |
+| A11 | Survives failure | Remove the key from `.env` and rerun: every ticket is escalated with a briefing and the run finishes. `data/samples/malformed.json` covers bad input |
+| A12 | Tests, one command | `python -m pytest tests/ -v` |
+
+## Kill switch
+
+Automatic answers can be stopped immediately, with no restart:
+
+```bash
+touch storage/KILL_SWITCH        # or: curl -X POST localhost:8000/kill-switch -H 'Content-Type: application/json' -d '{"engaged": true}'
+```
+
+Every ticket from the next one onward is escalated with its briefing. Delete the file to resume.
+Setting `AUTO_RESPOND_ENABLED=false` in `.env` does the same at start-up.
+
+## How it is built
+
+```mermaid
+flowchart LR
+    T([Ticket<br/>email · chat · docs comment · forum]) --> I[Ingest<br/>one Ticket shape]
+    I --> C[Classify<br/>intent, urgency, confidence]
+    C --> R[Retrieve<br/>passages from 29 articles]
+    R --> D{Route<br/>fixed rules}
+    D -- never-auto intent<br/>low confidence<br/>no documentation<br/>kill switch --> E([Escalate<br/>briefing for the agent])
+    D -- instruction-like ticket --> B([Block<br/>nothing sent])
+    D -- answerable --> G[Generate<br/>cited draft from passages]
+    G -- model down or<br/>docs do not cover it --> E
+    G --> V{Guardrails<br/>PII · citations · grounding · commitments}
+    V -- all pass --> A([Auto-respond<br/>cited, marked automated])
+    V -- any fail --> B
+    C -.-> L[(Decision log<br/>SQLite)]
+    D -.-> L
+    G -.-> L
+    V -.-> L
+    L -.-> M[Metrics report<br/>and Prometheus]
+```
+
+| File | Job |
+|---|---|
+| `src/ingest.py` | Email, chat, docs comments and forum posts into one `Ticket`. Bad input is flagged, never dropped |
+| `src/classify.py` | Intent and urgency with confidence. Sentence embeddings into logistic regression, trained on the development tickets |
+| `src/retrieve.py` | Semantic search over the articles (MiniLM embeddings in Chroma), one passage per article section |
+| `src/route.py` | Fixed rules: answer or escalate, with a reason a support manager can read |
+| `src/generate.py` | One model call drafts the answer from retrieved passages only, as JSON with citations |
+| `src/guardrails.py` | Checks that can block: instruction integrity, private data, citations, grounding, commitments |
+| `src/logging_store.py` | The SQLite decision log |
+| `src/pipeline.py` | The stages wired together with LangGraph |
+| `src/api.py`, `src/static/index.html` | FastAPI interface, demo page and Prometheus metrics |
+| `evaluation/harness.py` | The unattended run |
+| `evaluation/metrics.py` | Every figure in the report |
+| `evaluation/tune.py` | Where the thresholds came from: `python -m evaluation.tune` |
+| `prompts/` | The versioned prompt library and its register |
+
+The language model is used for one thing only: drafting the answer. Classification and routing use
+no model call, which is why they are instant, free and repeatable.
+
+Design decisions and the evidence behind them are in [docs/decisions.md](docs/decisions.md).
+The architecture is described in [docs/architecture.md](docs/architecture.md).
+
+## Monitoring and CI
+
+- `monitoring/prometheus.yml` scrapes the API's `/metrics`; `monitoring/grafana_dashboard.json` is an importable dashboard.
+- `.github/workflows/ci.yml` runs the tests and a full keyless harness run on every push.
+
+## Attribution
+
+Written for the Forward Deployed AI Engineering capstone. Code was drafted with an AI coding
+assistant (Claude Code) and reviewed by the author. Libraries: LangGraph, Chroma, sentence-transformers
+(`all-MiniLM-L6-v2`), scikit-learn, FastAPI, Pydantic, the OpenAI Python client, prometheus-client, pytest.
+The datasets in `data/` are from the capstone pack.
