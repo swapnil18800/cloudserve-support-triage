@@ -55,7 +55,7 @@ This plan records what actually happened. The pack assumes three weeks of dedica
 
 | Item | Cut order | Consequence of cutting it | What you will say about it in the report |
 |---|---|---|---|
-| Live Prometheus and Grafana deployment | 1st to go | No running dashboard; only the config and `/metrics` endpoint exist | Monitoring is configured and the metrics are exposed, but Grafana was not deployed or shown live |
+| Live Prometheus and Grafana deployment | 1st to go (cut on 17 Nov, reinstated on 22 Nov) | Would have left only the config and `/metrics` endpoint | Not cut in the end: a Docker Compose stack was added and run on 22 Nov, with all seven panels showing live data (`docs/images/grafana_dashboard.png`) |
 | Human-reviewed hallucination sample (50 answers, two assessors) | 2nd to go | Hallucination rate is not measured; only the automatic grounding guardrail and citation checks are reported | Hallucination rate is stated as not measured, with the judge prompt (PR-03) ready for the review |
 | Improving the urgency model | 3rd to go | Urgency stays near the majority-class baseline and is not used for routing | Urgency is reported with its real accuracy and excluded from routing decisions |
 | Model-written escalation summary | 4th to go | Briefings use the ticket text as the summary | The briefing is template-built so it still works when the model is down; a written summary is future work |

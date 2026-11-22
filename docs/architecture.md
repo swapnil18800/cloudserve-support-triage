@@ -160,6 +160,49 @@ works by changing `.env`: OpenRouter, Groq, or another endpoint.
 | Language model | `nvidia/nemotron-3.5-super-vl:free` on OpenRouter by default | Temperature 0, 1,500-token limit, replies cached on disk by prompt hash |
 | Decision log | SQLite | `storage/decisions.db` for the API; one file per harness run in its output folder |
 
+## Context engineering
+
+The model sees one carefully built context per ticket and nothing else. What goes in, and what is
+kept out, is the main lever on whether it answers from the documentation or from its own guesses.
+
+| In the context | Why | Where |
+|---|---|---|
+| System prompt PR-01: role, six rules, exact JSON shape with an example | Rules stated positively; output parsed by code, so the shape is part of the contract | `prompts/build/answer_v1.md` |
+| Up to five retrieved passages, each labelled with its id, title and section | The only facts the model may use; ids let every sentence cite its source and let code check the citation | `generate.build_messages` |
+| The ticket, inside `<ticket>` tags, marked as data, not instructions | Customer text cannot be confused with the system's instructions | `generate.build_messages` |
+
+| Kept out of the context | Why |
+|---|---|
+| Passages scoring below 0.40 | Plausible but irrelevant text invites the model to answer a nearby question |
+| Whole articles | One section per passage keeps the context short and makes each citation precise |
+| Customer name, id, tier and region | Not needed to answer; keeping them out means the model cannot repeat them |
+| Other tickets and previous replies | Each ticket is answered on its own merits from reviewed documentation |
+| Agents' private answer files | The tier-two engineer warned they contain outdated answers |
+
+Two smaller choices complete it: temperature 0 so the same context gives the same draft, and a single
+repair turn (PR-02) that shows the model its malformed reply and restates the shape, rather than a
+retry loop. Classification and routing use no prompt at all.
+
+## Memory and state
+
+The pipeline is deliberately stateless between tickets. Each ticket is classified, matched and
+answered on its own, so the same ticket always gets the same decision (A5) and no customer's details
+can leak into another customer's reply. What persists is outside the model:
+
+| Store | What it remembers | Used for |
+|---|---|---|
+| Decision log (SQLite) | Every decision, reason, source, threshold and prompt version | Audit, incident investigation, the metrics report |
+| Chroma index | The 116 documentation passages and their embeddings | Retrieval; rebuilt automatically if the documentation changes |
+| Classifier file | The model trained on the development tickets | Classification without retraining on each start |
+| Model reply cache | Replies keyed by a hash of model name and full context | Repeatable runs and staying inside free-tier limits |
+| Kill switch file | Whether automatic answers are allowed | Checked on every ticket |
+
+Conversation memory, such as remembering a customer's earlier tickets, was not built. The brief and
+the twelve acceptance criteria treat each ticket as one request, and adding customer history would
+put another customer's data one bug away from a reply. The case for it is real, though: one ticket in
+five is a repeat contact, and an escalation briefing that showed "this customer asked about the same
+thing three days ago" would help the agent. That is listed as future work in the report.
+
 ## Failure handling (acceptance criterion A11)
 
 | Condition | What happens | Logged as |
@@ -181,14 +224,18 @@ on every push.
 
 ```mermaid
 flowchart LR
-    DEV[Developer machine] -->|python -m src.api| API[Demo page and API<br/>localhost:8000]
+    DEV[Developer machine] -->|python -m src.api| API[Demo page and API<br/>localhost:8010]
     DEV -->|python -m evaluation.harness| OUT[Output folder<br/>metrics.md, results.jsonl, decisions.db]
     API -->|/metrics| PROM[Prometheus<br/>monitoring/prometheus.yml]
     PROM --> GRAF[Grafana<br/>monitoring/grafana_dashboard.json]
     GH[GitHub push] --> CI[GitHub Actions<br/>tests + keyless harness run]
 ```
 
-*Figure 4. What runs where. Prometheus and Grafana are configured but were not run as part of this project.*
+*Figure 4. What runs where. `docker compose -f monitoring/docker-compose.yml up -d` starts Prometheus (port 9090) and Grafana (port 3001) against the API on port 8010.*
+
+![Grafana dashboard with live data](images/grafana_dashboard.png)
+
+*Figure 5. The Grafana dashboard after 32 tickets through the API on 22 November 2026: tickets by channel and outcome, share answered and escalated, latency median and 95th percentile, guardrail activations by type, classifier confidence distribution, and provider failures.*
 
 ## Alternatives considered
 

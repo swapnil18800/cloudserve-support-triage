@@ -1,6 +1,6 @@
 """HTTP interface.
 
-    python -m src.api            starts the server on http://localhost:8000
+    python -m src.api            starts the server on http://localhost:8010
 
     GET  /                       demo page: pick a sample ticket and see what happens
     GET  /samples                the sample tickets the demo page offers
@@ -130,4 +130,4 @@ def prometheus_metrics() -> Response:
 if __name__ == "__main__":
     import uvicorn
 
-    uvicorn.run(app, host=os.getenv("HOST", "127.0.0.1"), port=int(os.getenv("PORT", "8000")))
+    uvicorn.run(app, host=os.getenv("HOST", "127.0.0.1"), port=int(os.getenv("PORT", "8010")))

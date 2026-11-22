@@ -15,7 +15,7 @@ unattended run. All four are in section 4.
    ```bash
    .venv/bin/python -m src.api
    ```
-   Wait for `Application startup complete` (about 20 seconds), then open http://localhost:8000.
+   Wait for `Application startup complete` (about 20 seconds), then open http://localhost:8010.
 3. Make sure the kill switch is released: the header must say "Automatic answers: on".
 4. Open a second terminal in `cloudserve-support/` for the unattended run.
 5. Open these in browser tabs: the demo page, `evaluation/results/validation_free_model/metrics.md` on GitHub (or in your editor), and `docs/architecture.md` on GitHub (the diagrams render there).
@@ -126,7 +126,7 @@ drafting. Everything that decides what happens is rules and a classifier I can e
 
 ### 4a. A success (7:00 to 8:45)
 
-**SHOW:** The demo page at http://localhost:8000. Click **Answerable · email**. Point at the JSON on the left.
+**SHOW:** The demo page at http://localhost:8010. Click **Answerable · email**. Point at the JSON on the left.
 
 **SAY:**
 "This is a real ticket from the dataset. The customer is asking where secrets should be stored

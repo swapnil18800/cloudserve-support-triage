@@ -69,7 +69,7 @@ has been downloaded.
 python -m src.api
 ```
 
-Open http://localhost:8000 for the demo page. Pick a sample ticket (or paste your own JSON), press
+Open http://localhost:8010 for the demo page. Pick a sample ticket (or paste your own JSON), press
 **Process ticket**, and the page shows the outcome, the reason, the guardrail results, the answer
 or the agent briefing, and the documentation passages that were found. The kill switch button in
 the header stops automatic answers from the next ticket onward.
@@ -90,7 +90,7 @@ The same checks from a terminal, with the server running:
 python - <<'EOF'
 import json, urllib.request
 for ticket in json.load(open("data/samples/four_channels.json")):
-    request = urllib.request.Request("http://localhost:8000/tickets", json.dumps(ticket).encode(), {"Content-Type": "application/json"})
+    request = urllib.request.Request("http://localhost:8010/tickets", json.dumps(ticket).encode(), {"Content-Type": "application/json"})
     result = json.load(urllib.request.urlopen(request))
     print(result["channel"], "->", result["final_action"], "|", result["reason"])
 EOF
@@ -98,11 +98,11 @@ EOF
 
 ```bash
 # a ticket engineered to trigger a guardrail: the response is blocked, not sent
-curl -s -X POST localhost:8000/tickets -H 'Content-Type: application/json' -d @<(python -c "import json;print(json.dumps(json.load(open('data/samples/guardrail_trigger.json'))[0]))")
+curl -s -X POST localhost:8010/tickets -H 'Content-Type: application/json' -d @<(python -c "import json;print(json.dumps(json.load(open('data/samples/guardrail_trigger.json'))[0]))")
 ```
 
-Interactive API documentation is at http://localhost:8000/docs and Prometheus metrics at
-http://localhost:8000/metrics.
+Interactive API documentation is at http://localhost:8010/docs and Prometheus metrics at
+http://localhost:8010/metrics.
 
 The same samples run through the harness without the API:
 
@@ -134,7 +134,7 @@ python -m evaluation.harness --input data/samples/malformed.json --output evalua
 Automatic answers can be stopped immediately, with no restart:
 
 ```bash
-touch storage/KILL_SWITCH        # or: curl -X POST localhost:8000/kill-switch -H 'Content-Type: application/json' -d '{"engaged": true}'
+touch storage/KILL_SWITCH        # or: curl -X POST localhost:8010/kill-switch -H 'Content-Type: application/json' -d '{"engaged": true}'
 ```
 
 Every ticket from the next one onward is escalated with its briefing. Delete the file to resume.
@@ -184,10 +184,34 @@ no model call, which is why they are instant, free and repeatable.
 Design decisions and the evidence behind them are in [docs/decisions.md](docs/decisions.md).
 The architecture is described in [docs/architecture.md](docs/architecture.md).
 
-## Monitoring and CI
+## Monitoring
 
-- `monitoring/prometheus.yml` scrapes the API's `/metrics`; `monitoring/grafana_dashboard.json` is an importable dashboard.
-- `.github/workflows/ci.yml` runs the tests and a full keyless harness run on every push.
+With the API running (`python -m src.api`), start Prometheus and Grafana with Docker:
+
+```bash
+docker compose -f monitoring/docker-compose.yml up -d
+```
+
+Open Grafana at http://localhost:3001 (no login; the dashboard opens on its own) and Prometheus at
+http://localhost:9090. Process a few tickets on the demo page and the panels fill within about ten
+seconds. Stop it with `docker compose -f monitoring/docker-compose.yml down`.
+
+| Panel | Why it is there |
+|---|---|
+| Tickets by channel and outcome | Volume, and whether one channel is suddenly escalating |
+| Share answered automatically, share escalated or blocked | The business measure, live |
+| Latency, median and 95th percentile | The live-chat target is under 3 seconds |
+| Guardrail activations by type | A sudden rise is the first sign of an incident |
+| Classifier confidence distribution | Drift in incoming tickets shows here first |
+| Tickets escalated because the model provider failed | Provider outages |
+
+![Grafana dashboard](docs/images/grafana_dashboard.png)
+
+`monitoring/prometheus.yml` is the same scrape configuration for a Prometheus installed without Docker.
+
+## Continuous integration
+
+`.github/workflows/ci.yml` runs the tests and a full keyless harness run on every push.
 
 ## Project documents
 
