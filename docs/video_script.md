@@ -215,7 +215,7 @@ its briefing, and the run still completes. The CI pipeline checks that on every 
 has never seen. It processes every ticket in order, and nothing is skipped or retried by hand.
 
 Model replies are cached from an earlier run, so this takes seconds here. The first uncached run on
-the free model took [[FREE_RUN_DURATION]]."
+the free model took about eight and a half minutes for eighty tickets."
 
 **SHOW:** When it finishes, point at the last two lines, then open `evaluation/results/video_run/metrics.md`.
 
@@ -233,12 +233,12 @@ for eighty tickets. The report was written by the run itself, with no manual ste
 "Business outcomes first. These are from the eighty validation tickets, on the free model, not
 the hidden set, which I haven't seen.
 
-First-contact resolution: the baseline is forty-two per cent. The system answered [[FREE_FCR]] per cent
+First-contact resolution: the baseline is forty-two per cent. The system answered seventy per cent
 without a person. I don't want to oversell that. Counting only the answers the labels agree should have
-been sent, it's [[FREE_FCR_CONSERVATIVE]] per cent. That's the figure I'd put in front of the client.
+been sent, it's fifty per cent. That's the figure I'd put in front of the client.
 
-Escalation rate falls from fifty-eight per cent to [[FREE_ESC]] per cent. Time to first reply goes from
-eight to twelve hours to [[FREE_MEDIAN]] seconds for the median ticket. That's processing time on my
+Escalation rate falls from fifty-eight per cent to thirty per cent, which is exactly the target. Time to first reply goes from
+eight to twelve hours to about five seconds for the median ticket. That's processing time on my
 laptop, not a production measurement.
 
 Two things I can't measure offline: customer satisfaction and repeat contacts. Both need real
@@ -247,26 +247,32 @@ customers, and I've said so in the report rather than estimate them.
 **SHOW:** Scroll to Technical.
 
 **SAY:**
-Technically: intent classification is [[FREE_INTENT]] per cent accurate on validation. Every citation
-in a sent answer resolves to a real passage that was actually retrieved. [[FREE_CITE]] per cent of
+Technically: intent classification is one hundred per cent accurate on validation. Every citation
+in a sent answer resolves to a real passage that was actually retrieved. Ninety-seven point six per cent of
 sent answers cite the article the senior agents' labels expect, against a target of ninety-five.
 
-Here's the most important caveat. Routing agrees with the labels only about [[FREE_ROUTE]] per cent of the
+Here's the most important caveat. Routing agrees with the labels only about seventy per cent of the
 time, and that has a ceiling. About a fifth of the tickets are labelled 'escalate' even though tickets
 with identical wording are labelled 'answer'. Nothing in the text tells them apart, so even a perfect
 classifier would agree with the labels about eighty per cent of the time. If those escalations reflect
 something real, like an open incident or the state of the customer's account, that signal has to reach
 the system before it should answer those tickets. That's the first thing I'd raise with CloudServe.
 
-And urgency: I can't predict it from the text. The classifier is barely better than always guessing
-'medium', so I report it but nothing in the routing depends on it.
+And urgency: I can't predict it from the text. On the development tickets the classifier was barely
+better than always guessing 'medium', so I report it but nothing in the routing depends on it.
+
+Latency misses its target. The ninety-fifth percentile is twenty-two seconds against a target of three.
+Almost all of that is the free model: on a paid model the same pipeline ran at about two seconds. And
+the free model's replies needed the format repair six times and still failed it four times, which is why
+it answered seventy per cent rather than the seventy-nine per cent I got with the paid model. In both
+cases the failures escalated safely; none were sent.
 
 **SHOW:** Scroll to Governance.
 
 **SAY:**
 Governance conditions: zero tickets that must never be auto-answered were answered. Zero private-data
 detections in anything sent. The decision log reconciles exactly. Calibration: stated confidence is
-within [[FREE_CAL_GAP]] points of observed accuracy, inside the five-point limit."
+within one and a half points of observed accuracy, inside the five-point limit."
 
 ---
 
@@ -326,7 +332,10 @@ Thank you."
 
 ---
 
-## Numbers to fill before recording
+## Where the numbers come from
 
-Replace each `[[...]]` with the figure from `evaluation/results/validation_free_model/metrics.md`.
-If you rerun on a different model, use that run's report instead.
+Every figure in sections 5 and 6 is from `evaluation/results/validation_free_model/metrics.md`
+(free model `nvidia/nemotron-3.5-super-vl:free`, 22 November 2026, 80 validation tickets). The paid-model
+comparison is `evaluation/results/validation/metrics.md` (`deepseek-chat`, 17 November). Discovery
+figures are from `python -m evaluation.discovery`. If you rerun on another model before recording,
+read the figures from that run's report instead.
