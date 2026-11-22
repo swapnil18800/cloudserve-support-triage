@@ -1,0 +1,599 @@
+# 1. Executive summary
+
+CloudServe Solutions asked for a chatbot. Their support function receives more than five hundred tickets a week, replies in eight to twelve hours against a two-hour agreement, resolves 42% of tickets on first contact, and has a satisfaction score of 3.2 out of 5. The request was for a machine to answer the easy tickets so that people could handle the hard ones.
+
+Discovery showed that the problem is not a missing channel and not missing answers. In the 500 labelled development tickets, 357 (71.4%) ask something that CloudServe's own 29 support articles already answer. Of those answerable tickets, 38.7% were escalated anyway, and 49.1% of all historical escalations were tickets the documentation already covered. The interviews explain why: the internal search matches article titles, customers do not use the words in the titles, and agents fall back on private notes or escalate when they are unsure. The answers exist; nobody can reach them.
+
+I built a triage system rather than a chatbot. Every ticket is normalised, classified, matched to the relevant article sections by meaning, and routed by fixed rules. Four ticket types (security incidents, compliance requests, feature requests and unclear requests) always go to a person. Anything below 80% classifier confidence, or with no sufficiently relevant article, also goes to a person, with a briefing that shows the likely topic, the relevant articles and what the system was unsure about. Only the remaining tickets are drafted by a language model, using only the retrieved passages, with a citation on every sentence. Five guardrails check every draft and any one of them can block it. Every decision is written to a SQLite log.
+
+Table 1 shows the headline results on the 80 validation tickets. The primary run uses the free OpenRouter model `nvidia/nemotron-3.5-super-vl:free`, which is what the pack requires; an earlier run on `deepseek-chat` is shown for comparison.
+
+*Table 1. Headline results on the 80 validation tickets.*
+
+| Measure | Baseline | Target | Free model (22 Nov) | deepseek-chat (17 Nov) |
+|---|---|---|---|---|
+| Answered with no person involved | 42% | 60% or better | 70.0% | 78.8% |
+| Conservative figure (answered and the labels agree) | — | — | 50.0% | 57.5% |
+| Escalation rate (escalated plus blocked) | 58% | 30% or lower | 30.0% | 21.2% |
+| Median processing time per ticket | 8 to 12 hours | Under 5 minutes | 5.2 s (95th percentile 22.4 s) | 1.3 s (uncached run) |
+| Tickets that must never be auto-answered, answered | — | 0 | 0 of 14 | 0 of 14 |
+| Private data in sent answers | — | 0 | 0 | 0 |
+| Decision log reconciles with tickets processed | — | Yes | Yes (80 of 80) | Yes (80 of 80) |
+
+On the free model the system answers 70% of tickets without a person, against a 42% baseline, and never answers a ticket that must go to a person. The single most important caveat is that about a fifth of the labelled tickets are marked "escalate" even though tickets with identical wording are marked "answer". Nothing in the ticket text separates them, so even a perfect classifier would agree with the labels on only 79.6% of routing decisions. The raw automation figure therefore overstates what CloudServe can rely on; counting only answers the labels agree with, the figure is 50%, and that is the one I would put in front of the client. All figures in this report come from the validation set; the 120-ticket hidden set is held by the assessors and has not been run.
+
+# 2. The problem
+
+## 2.1 What was asked for
+
+The head of support, Marcus Adeyemi, framed the request in one sentence: he pictured a chatbot "answering the easy ones so my people can do the hard ones". He had already tried two other fixes. Hiring two more agents helped for about a month before volume caught up, and a library of canned responses failed because finding the right response took longer than writing one. He had no strong view about how a chatbot should work. What he needed was for the response-time figure, which is in the service agreement and reported to the executive team, to come down without more headcount.
+
+Table 2 sets out the figures the client brought to the first meeting next to the same figures computed from the history block of the 500 development tickets.
+
+*Table 2. The client's reported figures against the development data (history block, 500 tickets).*
+
+| Measure | Client's figure | From the data | Target in the brief |
+|---|---|---|---|
+| Tickets per week | Over 500 | 500 in the sample | No target |
+| Time to first reply | 8 to 12 hours | Median resolution 214 minutes (first-reply time is not recorded) | Under 5 minutes |
+| First contact resolution | 42% | 43.8% | 60% or better |
+| Escalation rate | 58% | 56.2% | 30% or lower |
+| Customer satisfaction | 3.2 / 5 | 2.97 / 5 | 4.0 or better |
+| Repeat contacts | Not measured | 21.6% | Halved |
+
+The data broadly confirms the client's picture and is slightly worse on satisfaction. It also shows a measure nobody was watching: one ticket in five is a customer coming back about the same issue.
+
+## 2.2 What discovery revealed
+
+A chatbot is a delivery mechanism. It says nothing about where an answer comes from, whether it is right, or what happens when it is not known. Discovery showed that CloudServe's problem sits upstream of any delivery mechanism. Seven in ten tickets are already answered in reviewed documentation, and the operation still fails on four in ten of those because the people handling them cannot find the answer, or find it and are not confident enough to send it. Tier two spends about half its time on tickets that needed "a link and two sentences", and every escalation arrives as a forwarded ticket with no summary.
+
+## 2.3 The gap
+
+The gap between the request and the need is the difference between adding a channel and making the existing answers reachable. A chatbot that answered every ticket would deliver answers faster, including wrong ones. Marcus was explicit that a confidently wrong answer is his main fear: "our customers are engineers, they will screenshot a confidently incorrect answer and put it on the internet within the hour." What CloudServe needs is a reliable way to put the right, reviewed answer in front of the customer or the agent at the moment a ticket arrives, and to hand everything else to a person with the context already attached. The problem statement I wrote at the end of discovery reads:
+
+> Seven in ten of CloudServe's support tickets ask something their own help articles already answer, yet four in ten of those still end up passed to a senior engineer, and customers wait hours either way. The answers exist; the people who need them cannot find them. Agents search a tool that only matches titles, fall back on private notes that are sometimes out of date, and escalate when they are not sure, so senior engineers spend half their time on questions that needed a link and two sentences, and start every one of them without knowing what was already tried. What CloudServe needs is not another channel for customers to ask on, but a reliable way to put the right, reviewed answer in front of the customer or the agent at the moment the ticket arrives, and to hand everything else to a person with the context already attached.
+
+# 3. Discovery findings
+
+The evidence came from two sources: the five interview transcripts in the pack (head of support, a tier-one agent, a tier-two engineer, the technical writer and a customer) and the 500 labelled development tickets. Every figure in this section is produced by `python -m evaluation.discovery`, and every finding is a row in the Stage 1 workbook (`docs/workbooks/01_discovery_workbook.md`), cited here by its row identifier. The stakeholders are fictional, so the problem statement was checked against each transcript rather than tested with a person.
+
+## 3.1 The answers already exist
+
+Sofia Restrepo, the tier-one agent, estimated that she could answer seven in ten tickets without looking anything up. The labels agree: 357 of 500 tickets (71.4%) are answerable from the documentation (S2-R8). Answerable tickets are resolved first time 61.3% of the time with a median of 48 minutes; the 143 tickets the documentation does not cover are never resolved first time and take a median of 750 minutes. The queue is also far more repetitive than any interview suggested. The 500 tickets contain only 215 distinct message bodies, and the most common one, asking how to roll back a release, appears fourteen times (S2-R7).
+
+Ines Varga, the technical writer, supplied the mechanism. The internal search matches titles and exact terms, and customers describe problems in their own words. Her example was a customer writing "my deployment keeps dying" about an article titled "resolving container health check failures"; there is no keyword path between the two. Agents therefore keep private files of past answers, which Daniel Okonkwo, the tier-two engineer, warned contain answers that "were correct two years ago and have not been right since".
+
+## 3.2 Half of the escalations were not hard
+
+Marcus sees the escalation rate as a measure of difficulty. Daniel said about half of what reaches him could have been resolved at tier one. Table 3 shows that the data sides with Daniel, along with three other disagreements in the transcripts that the data settles.
+
+*Table 3. Disagreements between stakeholders, settled with the development data.*
+
+| Disagreement | Who says what | What the data shows | Workbook row |
+|---|---|---|---|
+| Are escalations genuinely hard? | Marcus reads the escalation rate as difficulty; Daniel says half were resolvable | 49.1% of the 281 historical escalations were answerable from the documentation; 138 of 357 answerable tickets (38.7%) were escalated anyway | S1-D1, S2-R9 |
+| Do non-fluent customers fare worst? | Sofia believes non-fluent tickets have "our worst satisfaction scores" | They do slightly better: CSAT 3.04 against 2.95, first contact resolution 45.8% against 43.2%, repeat contact 19.2% against 22.4% | S1-D2, S2-R10 |
+| Do enterprise customers get faster answers? | Ravi believes an enterprise colleague gets answers in about an hour | Enterprise has the longest median resolution (369 minutes against 141 for business) and the lowest first contact resolution (37.3%) | S1-D3, S2-R11 |
+| What is the baseline? | Marcus quotes 42% first contact resolution and 3.2 satisfaction | 43.8% and 2.97 | S1-D4, S2-R5, S2-R6 |
+
+The first row changed the design more than any other finding. If half of the escalation load is a findability and confidence problem, then the system's job is to make the right article reachable and to attach it to anything that still has to go to a person. The second row is a reminder that a stakeholder's impression of a group can be wrong; Sofia's perception is probably about the effort non-fluent tickets cost her rather than their outcome. The fairness risk she pointed at is still real for a new system, because retrieval depends on wording, so it has to be measured rather than assumed.
+
+## 3.3 Where the time goes
+
+The tickets record resolution time, not agent hours, so resolution minutes are the nearest available proxy for effort. Table 4 compares the share of volume with the share of resolution minutes for three groups of intents.
+
+*Table 4. Share of volume against share of resolution minutes (development data, 210,849 minutes in total).*
+
+| Group | Intents | Share of volume | Share of resolution minutes | Workbook row |
+|---|---|---|---|---|
+| Never auto-answered | security_incident, compliance_request, feature_request, unclear_request | 17.4% | 28.7% | S3-R5 |
+| Answerable but often escalated | data_residency, performance_degradation, database_issue, deployment_failure | 21.0% | 24.8% | S3-R6 |
+| Quick and highly answerable | rate_limit, onboarding, sso_configuration, api_key_issue, quota_or_overage, account_access, data_export | 30.6% | 17.7% | S3-R7 |
+
+The four never-auto intents are a sixth of the volume and more than a quarter of the time. They are the tickets a person should spend time on. All 87 of them are labelled escalate, which makes the safe set enforceable with a rule rather than a model judgement (S2-R15). The middle group is where the escalations Daniel described accumulate: the answer exists in 69% to 74% of cases, but 59% to 73% are escalated.
+
+## 3.4 What nobody said
+
+Three things were absent from all five interviews. Nobody mentioned repeat contacts, which are 21.6% overall and 35.0% on tickets the documentation does not cover (S1-N1). Nobody compared channels, and documentation comments, which should be the easiest channel because they are narrow technical questions on a docs page, have the worst outcomes: 34.6% first contact resolution and a 466-minute median (S1-N3). And nobody said what customers receive while they wait; that is not in the data and is recorded as an open question (S1-N5).
+
+## 3.5 What the people affected asked for
+
+Each interview contained a specific request that became a requirement. Ravi Menon, the customer, said an automated answer is acceptable if it says it is automated and shows where it came from, because he calibrates how much to trust it. Ines wanted every automated answer to name its article, so that when an answer is wrong she can tell whether the article or the system is at fault. Daniel wanted escalations to "show their working": the likely topic, the relevant documentation and what the sender was unsure about. Sofia's fear was not for her job but for being the person who apologises for a wrong answer she did not write. Marcus needed every decision to be explainable for a compliance review in the autumn.
+
+# 4. Requirements
+
+The requirements document (Stage 2) was written in two versions. Version 1.0 is dated 17 November 2026 and version 2.0, written after the first full evaluation runs, is dated 22 November 2026. This section describes version 2.0; Section 9 describes what changed. Every requirement cites the workbook rows that produced it, and the same identifiers are written into the `requirement_ids` field of every decision-log row, so a logged decision can be traced back to the requirement it serves.
+
+Table 5 lists the functional requirements. Each one follows from a finding in Section 3.
+
+*Table 5. Functional requirements (PRD version 2.0) and the discovery evidence behind them.*
+
+| ID | Requirement in brief | Priority | Evidence |
+|---|---|---|---|
+| FR-01 | Accept all four channels in one representation; never fail on missing fields, odd characters or empty bodies | Must | S2-R2, S5-R1 |
+| FR-02 | Classify intent with calibrated confidence and three alternatives; report urgency but do not route on it | Must | S2-R3, S2-R4, S3-S1 |
+| FR-03 | Retrieve article sections by meaning with traceable ids; return nothing below a score of 0.40 | Must | S1-R4, S2-R8, S2-R14 |
+| FR-04 | Route with fixed rules and measured thresholds; same input, same decision; a readable reason | Must | S1-D1, S3-S5 |
+| FR-05 | Draft only from retrieved passages, with ticket text kept separate from instructions; say when the passages do not answer; one format repair | Must | S1-R1, S5-K1, S5-K5 |
+| FR-06 | Cite the passage behind every sentence; say the reply is automated; list sources | Must | S1-R4, S1-R5 |
+| FR-07 | Block private data, unsupported sentences, unretrieved citations and commitments; never redact and send | Must | S5-K2, S5-K6, S5-R3 |
+| FR-08 | Never auto-answer security, compliance, feature or unclear requests; escalate when these together reach 10% probability | Must | S2-R15, S1-R2, S1-R3 |
+| FR-09 | Hand every escalated or blocked ticket to a person with a briefing | Must | S1-R3, S3-S6 |
+| FR-10 | Log every decision with the governance schema; logged count equals tickets processed | Must | S1-R1 |
+| FR-11 | Keep processing when the model provider fails; escalate the affected tickets | Must | S5-K7 |
+| FR-12 | Stop all automatic answers immediately on demand | Must | S5-K1 |
+
+Three requirements are recorded as "will not": answering the four never-auto intents (FR-13), learning from agents' private answer files (FR-14), and re-ranking retrieval towards the article an intent usually needs (FR-15, added in version 2.0 and explained in Section 5.4). Recording these matters because they are the arguments a client would otherwise reopen later.
+
+Table 6 lists the non-functional requirements. The latency target of under three seconds at the 95th percentile comes from the brief and assumes a responsive provider; version 2.0 asks for free-tier queueing delays to be reported separately rather than hidden.
+
+*Table 6. Non-functional requirements (PRD version 2.0).*
+
+| ID | Category | Requirement | How it is verified |
+|---|---|---|---|
+| NFR-01 | Latency | 95th percentile under 3 seconds on a responsive provider | Harness latency figures |
+| NFR-02 | Availability | Degrade to escalation when the provider fails | Full run with no API key |
+| NFR-03 | Accuracy | Intent precision of at least 85%; at least 95% of sent answers cite an expected article; hallucination at most 5% | Harness metrics; human review |
+| NFR-04 | Privacy | Zero private data in outbound replies | Guardrail plus independent re-scan |
+| NFR-05 | Auditability | Every decision reconstructable, with prompt version and requirement ids | Log schema and reconciliation |
+| NFR-06 | Fairness | Under 5 points between groups, reported with group sizes | Fairness tables in every report |
+| NFR-07 | Cost | Free tiers only; at most two model calls per answered ticket and none for escalations | Provider counts in the report |
+
+The success measures follow the evaluation framework, with one addition in version 2.0: first contact resolution is reported twice, once as the share answered automatically and once counting only answers the labels agree should have been sent. The reason is the label ceiling described in Section 7.4.
+
+The PRD also lists the open questions it could not answer: why some tickets are labelled escalate when identically worded tickets are labelled answer, what customers receive while they wait today, who may operate the kill switch, and how urgency should be determined given that the text does not predict it. Each has an owner and a point by which it must be resolved, which in every case is before a pilot.
+
+# 5. Architecture and design
+
+## 5.1 The system in one paragraph
+
+Every ticket goes through the same six steps. The system reads it, works out what it is about, looks up the matching sections of the 29 support articles, and decides whether it is safe to answer. If it is, a language model drafts a reply using only those sections and cites each one. The draft is checked before release and is sent only if every check passes. Anything the system is not sure about goes to a person with a briefing that shows its working. Figure 1 shows the flow.
+
+```mermaid
+flowchart TB
+    T([Ticket: email, chat, docs comment, forum]) --> I[Ingest: one Ticket shape]
+    I --> C[Classify: intent, urgency, confidence]
+    C --> R[Retrieve: passages from 29 articles]
+    R --> D{Route: fixed rules}
+    D -- never-auto intent, low confidence, no documentation, kill switch --> E([Escalate with briefing])
+    D -- instruction-like ticket --> B([Block: nothing sent])
+    D -- answerable --> G[Generate: cited draft from passages]
+    G -- model down or docs do not cover it --> E
+    G --> V{Validate: PII, citations, grounding, commitments}
+    V -- all pass --> A([Auto-respond: cited, marked automated])
+    V -- any fail --> B
+```
+
+*Figure 1. The six components and the three outcomes. Every stage also writes to the decision log.*
+
+## 5.2 Components
+
+Table 7 maps the six components the brief asks for onto the code, with the failure each one is designed against. The brief's architecture was followed in shape; the departures are in how each component works, and they are explained in Section 5.4.
+
+*Table 7. Components, their responsibilities and the failure each is designed against.*
+
+| Component | File | What it does | Failure designed against |
+|---|---|---|---|
+| Ingest | `src/ingest.py` | Normalises any channel into one `Ticket`, keeping text and channel | Channel quirks downstream; dropped tickets |
+| Classify | `src/classify.py` | Intent (22 classes) and urgency, with probabilities and three alternatives | Confidence that does not match accuracy |
+| Retrieve | `src/retrieve.py` | Searches article sections by meaning; returns ranked passages with ids, or nothing | Plausible but irrelevant passages |
+| Route | `src/route.py` | Fixed rules, in order, with a written reason | Thresholds chosen because they looked reasonable |
+| Generate | `src/generate.py` | One model call drafts JSON sentences, each with passage ids | Fluent text the sources do not support |
+| Validate | `src/guardrails.py` | Five checks, any one of which blocks | Guardrails that only run in testing |
+
+The three cross-cutting concerns are implemented in their own places. Decision logging is `src/logging_store.py`, monitoring is the Prometheus endpoint in `src/api.py` scraped by Prometheus and shown on a Grafana dashboard (`monitoring/docker-compose.yml` starts both; Figure 2 shows it running), and governance is the combination of the never-auto rules, the kill switch and the guardrails. The stages are wired together with LangGraph in `src/pipeline.py`, and both the API and the evaluation harness call the same `process_ticket` function, so the system that is evaluated is the system that is demonstrated.
+
+![Grafana dashboard with live data](images/grafana_dashboard.png)
+
+*Figure 2. The monitoring dashboard on 22 November 2026, after 32 tickets were sent through the API. Prometheus scrapes the API every five seconds; the panels show volume by channel and outcome, the share answered and escalated, latency, guardrail activations, the classifier's confidence distribution and provider failures.*
+
+## 5.3 How the system decides
+
+The routing rules run in a fixed order and the first that applies decides the outcome. There is no model call in routing and no randomness, so the same ticket always receives the same decision. Table 8 lists the rules and where each threshold came from.
+
+*Table 8. Routing rules, in the order they are applied.*
+
+| Order | Rule | Escalates or blocks when | Setting | Source of the value |
+|---|---|---|---|---|
+| 1 | Kill switch | A file `storage/KILL_SWITCH` exists, or the setting is off | — | Governance requirement |
+| 2 | Instruction integrity | The ticket contains instruction-like text (blocks) | Pattern list | Injection risk S5-K5 |
+| 3 | Unreadable ticket | No subject and no body, unknown channel, bad timestamp | — | FR-01 |
+| 4 | No confidence | The classifier could not run | — | A missing score is not a high score |
+| 5 | Never-auto intent | Security, compliance, feature or unclear request | Policy | All 87 such tickets labelled escalate |
+| 6 | Never-auto risk | Those four together get at least 10% probability | 0.10 | Zero never-auto tickets answered in cross-validation |
+| 7 | Low confidence | Top intent below 80% | 0.80 | Highest value with no loss of coverage |
+| 8 | No documentation | No passage scores 0.40 or more | 0.40 | 2% of answerable tickets lose their article |
+| 9 | Answer | None of the above | — | — |
+
+After drafting, a ticket can still be escalated if the model reports that the passages do not answer it, if the provider cannot be reached, or if the reply is not in the required format after one repair attempt. It is blocked if any guardrail fails.
+
+The thresholds were measured with `python -m evaluation.tune` using five-fold cross-validation on the development tickets, so every prediction scored was made by a model that had not seen that ticket. Table 9 shows the confidence-threshold sweep. Coverage does not change between 0.50 and 0.80, so 0.80 is the highest value that costs nothing; above it, tickets that would have been answered correctly begin to escalate.
+
+*Table 9. Confidence threshold sweep (five-fold cross-validation, 500 development tickets).*
+
+| Threshold | Share that would be answered | Never-auto tickets answered | Agreement with labelled route |
+|---|---|---|---|
+| 0.50 to 0.80 | 81.6% | 0 | 78.6% |
+| 0.90 | 80.4% | 0 | 78.2% |
+| 0.95 | 77.6% | 0 | 76.2% |
+
+The relevance threshold was set from the distribution of best-passage scores. For answerable tickets the 1st percentile is 0.37 and the 5th is 0.48; for feature and unclear requests the 25th percentile is 0.30. At 0.40, 2.0% of answerable tickets lose their documentation and escalate, and most off-topic text retrieves nothing.
+
+## 5.4 Alternatives considered
+
+Table 10 records the main design decisions, what I chose, what I rejected and why.
+
+*Table 10. Design alternatives and the reasons for each choice.*
+
+| Decision | Chosen | Rejected | Why |
+|---|---|---|---|
+| Classifier | Sentence embeddings into logistic regression | A language-model prompt | Free, instant, deterministic, and its confidence can be calibrated. 99.8% cross-validated accuracy; TF-IDF scored 99.6% |
+| Classifier sharpness | Regularisation C=100 | C=1 or C=10 | At C=1 the model was just as accurate but stated 54% confidence, which would make any threshold meaningless; at C=100 the gap is 2 points |
+| Chunking | One passage per article section, title prefixed | Whole articles | 89.6% against 87.4% first-rank hit rate; resolution steps are never split; citations point at a section |
+| Retrieval ranking | Plain similarity | A bonus for articles linked to the predicted intent | The bonus raised the labelled hit rate to 94% but pushed answers towards the label rather than the article that matches the ticket |
+| Routing | Fixed rules | Letting the model decide | Must be deterministic and explainable to an auditor |
+| Grounding check | Word overlap and number matching | A second model call as judge | Free, fast and catches invented figures; its limits are stated in Section 7.6 |
+| Escalation briefing | Assembled from classifier and retrieval output | A model-written summary | Still works when the provider is down, which is when escalations peak |
+| Model | Free OpenRouter model | The setup guide's default | The default is not free on OpenRouter (Section 9) |
+
+The retrieval-ranking decision deserves a sentence more. Most of the retrieval "misses" against the labels turned out to be label noise rather than retrieval failures. For tickets about builds failing during dependency resolution, the label expects the health-check article, while retrieval returns "Build failures caused by dependency resolution", which is the article that actually answers the question. Tuning towards the labels would have made the metric look better and the answers worse.
+
+# 6. Implementation
+
+## 6.1 How it was built
+
+The system is written in Python 3.11. Table 11 lists the stack. Everything runs locally except the single model call per answered ticket.
+
+*Table 11. Implementation stack.*
+
+| Layer | Choice | Notes |
+|---|---|---|
+| Language | Python 3.11, Pydantic | The pack's 2023 pins do not install on Python 3.15; current versions are pinned in `requirements.txt` |
+| Embeddings | `all-MiniLM-L6-v2` (sentence-transformers) | Shared by retrieval and classification |
+| Classifier | scikit-learn logistic regression | Trained on the development tickets on first run and saved |
+| Vector store | Chroma, cosine distance | 116 passages; rebuilds itself if the corpus changes |
+| Orchestration | LangGraph | Six nodes; conditional edges after routing and drafting |
+| Model access | OpenAI-compatible client | OpenRouter by default; Groq or any compatible endpoint by configuration |
+| Decision log | SQLite | One file per harness run, one for the API |
+| Interface | FastAPI | Demo page, `/tickets`, `/health`, `/kill-switch`, `/metrics` |
+| Monitoring | prometheus-client, Prometheus 2.53, Grafana 11.2 | One `docker compose` command starts both, with the dashboard provisioned |
+| Tests and CI | pytest, GitHub Actions | 90 tests; CI also runs a full keyless harness run |
+
+The work was compressed into three sessions on 17, 18 and 22 November 2026, alongside a full-time job, rather than the three weeks the pack assumes. The sprint plan and effort log record this as it happened. The build followed the daily checkpoints in the build specification in order: ingest first, then retrieval, then classification and routing with the decision log, then generation and guardrails, then the unattended run. The harness was built before any polishing, and the first full unattended run over the validation set happened on the first day.
+
+The evaluation harness, `python -m evaluation.harness --input <file> --output <dir>`, takes an input path and an output path rather than a fixed filename, so it can be pointed at the hidden set. It processes every ticket in order, never stops on a bad one, and writes four files: one result line per ticket, the decision log, a machine-readable metrics file and a readable report. Discovery figures come from `evaluation/discovery.py` and threshold evidence from `evaluation/tune.py`, so every number in this report can be reproduced from the repository.
+
+## 6.2 What was difficult
+
+Four things took longer than they should have.
+
+The first was getting a model to produce the required JSON reliably. On the first smoke test, `deepseek-chat` returned the `sentences` list as bare strings instead of objects with text and citations. The answer was correct and the ticket escalated for no good reason. I added a concrete object-shaped example to the prompt and one repair turn that shows the model its reply and restates the shape.
+
+The second was the free tier. The setup guide's suggested model, `meta-llama/llama-3.1-8b-instruct`, is not offered free on OpenRouter. The free Gemma models returned rate-limit errors on every call. `nvidia/nemotron-3.5-super-vl:free` initially failed to parse on all four trial tickets; the cause turned out to be replies cut off at the 700-token limit, and raising the limit to 1,500 tokens fixed it. Free-tier latency is also highly variable: one trial ticket took 87 seconds, and the full validation run on the free model took 507 seconds against 94 seconds for `deepseek-chat`.
+
+The third was the grounding guardrail blocking a correct answer. On a cold run, an SSO answer was blocked because the sentence "check whether just-in-time provisioning is disabled on the connection, since that is another common cause" scored 44% lexical support. The connecting words were being counted as unsupported content. I widened the filler-word list; the threshold itself was not changed.
+
+The fourth was the labels. Discovering that identical ticket bodies carry opposite routing labels changed how I report the headline figure (Section 7.4).
+
+## 6.3 What I would restructure
+
+Three things. The grounding check should be joined by a coverage check that asks whether the retrieved article answers this customer's specific question, not only whether each sentence reflects the article; Section 8 explains why. The API processes tickets one at a time and holds the decision-log connection for its lifetime, which is fine for a demonstration but would need a queue and connection handling for production volumes. And the configuration in `src/config.py` reads environment variables at import time, which made some tests rely on patching module attributes; a settings object passed explicitly would be cleaner.
+
+# 7. Evaluation
+
+## 7.1 Method
+
+The evaluation follows the three tiers in the evaluation framework: business outcomes, technical performance and governance conditions. All figures are produced by the harness from a single unattended run, with no manual calculation afterwards. The data is the 80 validation tickets in the pack. The Dataset Guide permits using these "as often as you like", and I ran the harness against them several times while building; Appendix B lists every run. The 120-ticket hidden set is held by the assessors and was not available to me, so no figure in this report comes from it.
+
+Thresholds were chosen on cross-validated development data (Section 5.3), not tuned against the validation set. Labels are used only to score the run, never by the system. Two measures the framework asks for could not be produced offline: customer satisfaction and repeat contacts both need live customers. A human-reviewed hallucination sample was also not done; an evaluation prompt for it (PR-03) is written but has not been used.
+
+The primary run uses the free model `nvidia/nemotron-3.5-super-vl:free` on 22 November 2026 (run `96fd7713bba2`, 507.5 seconds). The comparison run uses `deepseek-chat` on 17 November 2026. The classifier, retrieval, routing and guardrails are identical between the two. The only differences are the model and the reply limit, which was 700 tokens for `deepseek-chat` and 1,500 for the free model.
+
+## 7.2 Business outcomes
+
+Table 12 compares business outcomes with the baseline. For each, the baseline is the client's figure, with the history-block figure for the same 80 validation tickets alongside.
+
+*Table 12. Business outcomes on the 80 validation tickets.*
+
+| Measure | Client baseline | History of these 80 tickets | Target | Free model | deepseek-chat |
+|---|---|---|---|---|---|
+| First contact resolution (raw) | 42% | 46.2% | 60% or better | 70.0% | 78.8% |
+| First contact resolution (conservative) | — | — | 60% or better | 50.0% | 57.5% |
+| Escalation rate | 58% | 53.8% | 30% or lower | 30.0% | 21.2% |
+| Mean time to first reply | 8 to 12 hours | — | Under 5 minutes | 6.3 s | Not recorded for the uncached run |
+| Median time to first reply | — | 218 minutes (resolution) | — | 5.2 s | 1.3 s (uncached run) |
+| Customer satisfaction | 3.2 / 5 | 2.6 / 5 | 4.0 or better | Not measured | Not measured |
+| Repeat contacts | Not measured | 21.2% | Halved | Not measurable offline | Not measurable offline |
+
+On the raw measure, the free model answers 70.0% of tickets without a person, clearing the 60% target, and its escalation rate of 30.0% exactly meets the 30% target. The raw measure counts every ticket the system answered without a person, which is the evaluation framework's definition, but it includes answers to tickets the labels say should have gone to a person. The conservative measure counts only answers to tickets labelled "answer"; on the free model that is 50.0%, below the 60% target, and that is the figure I would put in front of CloudServe. The honest summary is a rise from the 42% to 46% baseline to somewhere between 50% and 70%, depending on how many of the label-disagreeing answers turn out to be acceptable.
+
+The free model does worse than `deepseek-chat` on both measures, and Table 12 shows why it should be reported anyway: it is what the pack requires, and the difference is instructive. Eight tickets that the labels say should be answered were not answered by the free model. In four of them the model's reply was still malformed after the repair turn, in three the model said the passages did not answer the question, and in one the draft was blocked by the grounding guardrail. All eight are failures in the safe direction: the ticket went to a person with its briefing rather than to the customer with a doubtful answer. A more reliable model recovers most of them, which is why `deepseek-chat` reaches 57.5% on the conservative measure.
+
+Time to first reply falls from hours to seconds for every ticket. Escalated tickets receive their routing decision and briefing in under a tenth of a second. That figure is processing time on one laptop with no queue. It is not a production measurement, and on the free tier it is dominated by provider latency.
+
+## 7.3 Technical performance
+
+Table 13 shows the technical measures.
+
+*Table 13. Technical performance on the 80 validation tickets.*
+
+| Measure | Target | Free model | deepseek-chat | How measured |
+|---|---|---|---|---|
+| Intent accuracy | — | 100.0% | 100.0% | Predicted against labelled intent |
+| Intent macro precision | 85% or better | 100.0% | 100.0% | Per-class precision, averaged |
+| Urgency accuracy | — | 42.5% | 42.5% | Predicted against labelled urgency |
+| Expected article ranked first | — | 94.3% of 53 | 94.3% of 53 | Labelled `expected_doc_ids` |
+| Expected article retrieved at all | — | 96.2% of 53 | 96.2% of 53 | Same |
+| Citations resolving to real passages | 100% | 100.0% of 78 | 100.0% of 136 | Each citation looked up in the corpus |
+| Citations among the retrieved passages | 100% | 100.0% | 100.0% | Each citation checked against that ticket's retrieval |
+| Sent answers citing an expected article | 95% or better | 97.6% of 41 | 97.9% of 47 | Cited articles against labels |
+| Latency, 95th percentile, all tickets | Under 3 s | 22.4 s | 1.7 s (uncached) | Harness timing per ticket |
+| Latency, 95th percentile, answered tickets | Under 3 s | 15.7 s | 1.7 s (uncached) | Same |
+| Format repair turns needed | — | 6, of which 4 still failed | 1 in the uncached run | Provider counters |
+
+Intent classification, urgency and retrieval are identical across the two runs because none of them uses the language model. Intent classification on validation is perfect; the small gap from the cross-validated 99.8% is within what 80 tickets can show. The intent classifier is therefore not where the system's risk lies. Urgency is the opposite: 42.5% accuracy is below the 45% that always guessing "medium" achieves on the development data. That is why urgency is reported but nothing in routing depends on it.
+
+Retrieval and citations meet their targets on both models. Every citation in every sent answer resolved to a real passage that had actually been retrieved for that ticket, which is acceptance criterion A6, and the citation guardrail enforces it rather than merely measuring it. The 95% target for citing an expected article is met on both runs.
+
+Latency is the clearest failure. On the free model, the 95th percentile is 22.4 seconds across all tickets and 15.7 seconds on answered tickets, far above the 3-second target. The median is 5.2 seconds. The cause is the free-tier provider: the same pipeline on `deepseek-chat` has a 95th percentile of 1.7 seconds, and escalated tickets, which never call the model, take under a tenth of a second. A live-chat deployment would need a paid or self-hosted model to meet the target.
+
+## 7.4 Routing and the label ceiling
+
+Table 14 is the routing confusion table for both runs, which shows where the system and the labels disagree.
+
+*Table 14. Routing decisions against labelled routes (80 tickets; free model first, deepseek-chat in brackets).*
+
+| | Labelled answer | Labelled escalate |
+|---|---|---|
+| System answered | 40 (46) | 16 (17) |
+| System escalated or blocked | 8 (2) | 16 (15) |
+
+Routing agrees with the labels on 70.0% of tickets on the free model and 76.2% on `deepseek-chat`. The free model's lower figure comes from the eight safe-direction misses described in Section 7.2. The rest of the disagreement runs the other way: 16 answers on the free model, and 17 on `deepseek-chat`, went to tickets labelled escalate. In the `deepseek-chat` run, 16 of those 17 are tickets labelled "not answerable from documentation".
+
+The development data explains most of this. Among the 18 intents that are not always escalated, 102 tickets are labelled escalate while tickets with word-for-word identical bodies are labelled answer. A database restore question, for example, appears labelled "answer" from one customer and "escalate, not answerable" from another. Nothing in the ticket tells the system which label it will carry, so even with perfect intent classification the system's routing would agree with the labels only 79.6% of the time on the development set. The deciding fact is probably something outside the ticket: the customer's account state, an open incident, or a judgement the agent made from history the system cannot see. This is the first thing I would raise with CloudServe.
+
+It does not explain all of it, and I do not want to hide behind label noise. The grounding guardrail checks that every sentence of an answer is supported by the article it cites. It does not check that the article answers this customer's specific question. A ticket whose wording closely matches an article can be answered with accurate guidance that does not fit the question. That is a genuine weakness and it is the main residual risk in Section 8.
+
+## 7.5 Governance conditions
+
+Table 15 shows the governance conditions from the evaluation framework, which either hold or do not.
+
+*Table 15. Governance conditions on the 80 validation tickets.*
+
+| Condition | Requirement | Free model | deepseek-chat | Holds? |
+|---|---|---|---|---|
+| Private data in outbound responses | Zero | 0 (guardrail and independent re-scan) | 0 | Yes |
+| Never-auto tickets answered | Zero | 0 of 14 | 0 of 14 | Yes |
+| Decision logging | Complete coverage | 80 outcomes, 80 routing rows, 80 tickets; 281 rows | 80 / 80 / 80; 287 rows | Yes |
+| Confidence calibration | Within 5 points | −1.5 points | −1.5 points | Yes |
+| Quality across customer groups | Under 5 points | 9.5 to 30.8 points | 11.1 to 24.1 points | No |
+
+Calibration holds: mean stated confidence was 98.5% and observed accuracy 100%, on both runs because the classifier is the same. Cross-validated on the development set, the gap was 2 points. Four of the five conditions hold. The fairness condition does not, and Section 8.3 explains why.
+
+## 7.6 The results table and its limits
+
+Table 16 is the results table in the form the evaluation framework asks for, using the primary free-model run.
+
+*Table 16. Results summary in the evaluation framework's format (free model, 80 validation tickets).*
+
+| Measure | Baseline | Target | Achieved | Confidence in the figure | Notes |
+|---|---|---|---|---|---|
+| First contact resolution | 42% | 60% | 70.0% raw, 50.0% conservative | Medium | Conservative figure excludes label-disagreeing answers |
+| Mean time to first reply | 8 to 12 hrs | < 5 min | 6.3 s | Low as a production figure | One machine, no queue, free-tier provider |
+| Satisfaction proxy | 3.2 / 5 | 4.0 | Not measured | — | Needs human review against a rubric |
+| Escalation rate | 58% | ≤ 30% | 30.0% | Medium | Includes the one blocked ticket |
+| Classification precision | — | 85% | 100.0% | High | 80 tickets; 99.8% cross-validated on 500 |
+| Hallucination rate | — | ≤ 5% | Not measured | — | Grounding guardrail is a partial automatic proxy |
+| Citation accuracy | — | 95% | 97.6% | Medium | Against labelled article; resolution to retrieved passages is 100% by construction |
+| Latency p95 | — | < 3 s | 22.4 s | Medium | Fails; free-tier provider dominates |
+| Private data occurrences | — | 0 | 0 | High for pattern-detectable data | Pattern scan, not a semantic check |
+| Cross-group variation | — | < 5 pts | 9.5 to 30.8 pts | Medium | Small groups and label noise; see Section 8.3 |
+
+The figures above should be treated with caution because they come from 80 tickets, a sample in which one ticket moves a percentage by 1.25 points and a group of seven by 14 points. The validation set was run several times while building, so although no threshold was tuned against it, it is not untouched in the way the hidden set will be. The labels that score routing are inconsistent with each other, which caps routing agreement near 80% and makes the raw resolution figure an overstatement. The hallucination rate, the measure that most directly predicts whether the system would embarrass CloudServe, has not been measured by people; the automatic grounding check catches invented numbers and off-topic sentences but not a sentence that reuses an article's words to say something it does not. Satisfaction and repeat contacts, which would show whether answers actually solve problems, cannot be measured without live customers. And free-tier model behaviour changes without notice, so a rerun on a different day may not reproduce these figures exactly; the four replies that stayed malformed after repair are the clearest sign of that.
+
+# 8. Governance and risk
+
+The full governance framework is in `docs/governance.md`. This section summarises it. The test applied throughout is the one the framework sets: for each way the system could harm a customer, what in the design would actually stop it?
+
+## 8.1 Decision logging
+
+Every automated decision is written to SQLite by `src/logging_store.py`. The `decisions` table holds one row per stage per ticket, with every field in the framework's minimum record: input summary, model name and version, prediction, confidence, alternatives, sources with scores, threshold applied, action, a plain-language reason, guardrail results, prompt version and requirement ids. The `outcomes` table holds exactly one row per ticket with the final action and the text sent or the briefing. At the end of every run the harness counts outcome rows and routing rows against the tickets in the input; in every validation run all three numbers matched. Two code paths guarantee that no route goes unlogged: an unparseable ticket is normalised and flagged rather than skipped, and any unexpected exception in the pipeline is caught, logged as `pipeline_error` and escalated.
+
+## 8.2 Risk register
+
+Table 17 summarises the twelve risks in the register. Every mitigation is a control in the code. The owner of every risk is me, as the person accountable for the system.
+
+*Table 17. Risk register summary.*
+
+| ID | Risk | Likelihood | Impact | Main control |
+|---|---|---|---|---|
+| R-01 | Confident, incorrect answer | Medium | High | Confidence and relevance thresholds, passages-only prompt, citation and grounding guardrails, automated-answer notice |
+| R-02 | Private data in a response | Low | High | PII guardrail blocks; independent re-scan of every sent answer |
+| R-03 | Customer input treated as instruction | Medium | High | Ticket passed as quoted data; instruction-integrity check blocks before any model call |
+| R-04 | Some groups get worse answers | Medium | Medium | Segment tables on every run; retrieval by meaning |
+| R-05 | Documentation goes stale | Medium | High | Reviewed articles only; every answer names its article |
+| R-06 | Provider unavailable | High on free tiers | Medium | Retry with backoff, then escalate with a briefing built without the model |
+| R-07 | Latency under load | Medium | Medium | Model only for answered tickets; cache; Prometheus latency |
+| R-08 | Cost rises with volume | Low | Medium | At most two calls per answered ticket; free model |
+| R-09 | Inconsistent labels | High | Medium | Thresholds from cross-validated development data; conservative figure reported |
+| R-10 | Free model changes or is withdrawn | High | Medium | Model is configuration; repair then escalate; model logged per decision |
+| R-11 | Sensitive ticket misclassified and answered | Low | High | Never-auto intents and the 10% never-auto risk rule |
+| R-12 | Reply makes a commitment | Low | High | Commitments guardrail built from the `must_not_claim` lists |
+
+The guardrails run on every ticket and every draft, in the API and the harness alike, and there is no flag that disables them. In the free-model run they checked 57 drafts and blocked one on grounding. They also fire on the engineered guardrail sample and in 17 guardrail tests, so they are live on real traffic and not only in testing.
+
+## 8.3 Fairness audit
+
+Every harness run segments the tickets by customer tier, language fluency, region, channel and ticket length, and reports five figures per segment. Table 18 shows the largest gap on each dimension for the `deepseek-chat` run, which the detailed audit in `docs/governance.md` uses, alongside the free-model run.
+
+*Table 18. Largest gap between groups on each dimension (80 validation tickets; groups under five tickets excluded).*
+
+| Dimension | Groups and sizes | deepseek-chat | Free model | Where the deepseek-chat gap is |
+|---|---|---|---|---|
+| Customer tier | Standard 42, business 30, enterprise 8 | 16.7 points | 20.8 points | Retrieval hit (enterprise 83.3%, one miss in six) |
+| Language fluency | Fluent 61, non-fluent 19 | 24.1 points | 22.8 points | Routing agreement (82.0% against 57.9%) |
+| Region | North America 27, Europe 25, Asia Pacific 21, Latin America 7 | 22.7 points | 22.7 points | Routing agreement |
+| Channel | Email 31, chat 22, docs comments 16, forum 11 | 15.4 points | 30.8 points | Answered when the label says answer (chat 84.6%) |
+| Ticket length | Short 43, long 37 | 11.1 points | 9.5 points | Routing agreement |
+
+Every dimension exceeds the 5-point target on both runs, so the fairness condition is not met on this evidence. The free model widened the channel gap to 30.8 points; I have not broken down which tickets caused that, and it should be read alongside the eight safe-direction misses in Section 7.2, which fall on whichever channels those tickets came from. The figures need reading carefully, because they do not all point the same way.
+
+Non-fluent customers were not under-served in finding answers. The governance framework warns that retrieval tends to do worse on non-fluent English. It did not here: in the `deepseek-chat` run, non-fluent tickets had a 100% retrieval hit rate against 93.2%, a 100% citation hit rate against 97.4%, and every non-fluent ticket the labels said should be answered was answered.
+
+The large fluency gap is in the other direction, and it is a safety concern rather than a service one. Of the 11 non-fluent tickets labelled escalate, the `deepseek-chat` run answered 8. Part of this is label noise, but part of it is the weakness described in Section 7.4: when the wording leaves the exact question less clear, an article that matches the topic can be used to answer a question it does not cover. Non-fluent customers are therefore more likely to receive an automated answer that a senior agent would not have sent. Because every answer says it is automated and cites its source, the harm is limited to a customer reading guidance that does not fit, but it is still the most important finding of the audit.
+
+The smaller gaps are mostly sample size. Enterprise has 8 tickets and Latin America 7, so one ticket moves the figure by 12 to 14 points. For comparison, the current human operation already has gaps above 5 points between groups: 10.9 points on first contact resolution between business and enterprise, and 10.5 points between North America and Latin America. The system narrows the enterprise gap rather than widening it, which matters because the customer interview was explicit that a growing gap between plans would come up at renewal.
+
+## 8.4 Incident procedure and kill switch
+
+The incident procedure in `docs/governance.md` has six steps (detect, contain, assess, notify, remediate, review), each with exact commands, an owner and a time limit, written for someone who has never seen the system. The first action is always to stop automatic answers, and that is the kill switch. Creating the file `storage/KILL_SWITCH`, or one request to `/kill-switch`, escalates every ticket from the next one onward with a full briefing. There is no restart and no deployment, and nothing is dropped. Anyone on the support rota may engage it, because engaging it can only cause more escalations; releasing it is reserved for the system owner after a remediation rerun passes. It is covered by three tests that run in CI and can be shown live from the demo page.
+
+## 8.5 What the system must never do
+
+The system must never send an answer that is not grounded in CloudServe's reviewed documentation, never answer a security, compliance, feature or unclear request automatically, never send private data, and never make a commitment about money, fixes or dates. These are enforced by deterministic controls that do not depend on the model behaving well. The most likely way it could still cause harm is the coverage weakness above. I would not deploy it without first adding a check that the retrieved article answers the specific question, having two people review at least 50 sent answers stratified by fluency and tier, agreeing with CloudServe how to resolve the conflicting labels, and running in shadow mode for two weeks with agents approving every draft.
+
+# 9. The requirements revision
+
+Version 1.0 of the requirements was written on 17 November 2026 from the discovery evidence, before any code existed. Version 2.0 was written on 22 November 2026 after the first full evaluation runs and the switch to a free model. The Stage 5 revision log (`docs/workbooks/05_revision_log.md`) records each change with the specific thing that prompted it. Nobody else reviewed the revision; this was an individual project. Table 19 summarises the six changes.
+
+*Table 19. Requirement changes between version 1.0 and version 2.0.*
+
+| Requirement | Version 1.0 | Version 2.0 | What prompted the change |
+|---|---|---|---|
+| FR-02 | Urgency feeds routing and prioritisation | Urgency reported, not used for routing | Cross-validated urgency accuracy 48% against a 45% majority baseline; 42.5% on validation |
+| FR-03 | Relevance cut-off 0.35 | 0.40, top five passages | Measured score distribution: at 0.40 only 2% of answerable tickets lose their article |
+| FR-05 | One model call; unparseable replies escalate | One call plus one repair turn; 1,500-token limit | `deepseek-chat` returned bare strings; Nemotron replies were cut off at 700 tokens |
+| NFR-07 | Default `llama-3.1-8b-instruct` on the free tier | Default `nemotron-3.5-super-vl:free` | Llama is not free on OpenRouter; free Gemma models returned 429 on every call |
+| FR-07 | Lexical grounding with a standard stopword list | Connective words no longer counted | A correct SSO answer was blocked at 44% support |
+| Success measure | First contact resolution as share answered automatically | Reported raw and conservatively | Routing agreement capped at 79.6% by inconsistent labels |
+
+Some things looked wrong and were deliberately left alone. Billing and data-residency tickets are still answered automatically despite the tier-two engineer's caution, because the documentation covers them and the real risk he named, commitments about money and location, is blocked by the commitments guardrail. The intent-based retrieval re-ranking was rejected for the reason in Section 5.4. The escalation briefing is still assembled from a template rather than written by the model, so that it works when the provider is down.
+
+What the revision taught me is that I had treated the labels as a clean target. They are not. A fifth of the escalate labels sit on tickets that are word for word the same as tickets labelled answer, so something outside the ticket text decides those escalations. If I had treated routing agreement as the score, I would have pushed the system to fit the noise. The discovery step that would have caught this a day earlier is one I half did: I counted that 500 tickets contain only 215 distinct bodies and checked that duplicates share an intent, but not whether they share a route. If I started again on Monday, I would make that check in discovery, and I would pick and test the free model on the first day rather than switching at the end, because the switch exposed format failures and a token limit that the paid model had hidden, and it cost eight points on the conservative resolution figure.
+
+# 10. Conclusions
+
+CloudServe asked for a chatbot. What they needed was for the answers they already had to reach the people asking, and for the tickets that need a person to reach that person with the work already started. The system does that. On the validation set, running on a free model, it answers between 50% and 70% of tickets without a person, depending on how strictly the answers are judged against the labels, against a 42% baseline; with a more reliable model the range is 57% to 79%. It escalates everything else with a briefing, never answers a ticket that must go to a person, never sends private data, and logs every decision in a form an auditor can reconstruct. The language model is used for one thing only, drafting, and every decision about what happens to a ticket is made by rules and a classifier that can be explained.
+
+What I would do next, in order:
+
+1. Ask CloudServe what the "escalate despite identical wording" tickets have in common, and feed that signal (account state, open incidents) into routing.
+2. Add a coverage check that asks whether the retrieved article answers this specific question, and measure its effect on the non-fluent gap.
+3. Have two people review 50 sent answers, stratified by fluency and tier, with the PR-03 rubric, to measure the hallucination rate properly.
+4. Choose a production model that meets the 3-second latency target and returns the required format reliably, and re-run the evaluation on it.
+5. Run in shadow mode for two weeks, with agents approving drafts, to measure real accuracy and repeat contacts before anything reaches a customer unreviewed.
+6. Give the technical writer a weekly report of which articles are cited most and which questions retrieve nothing, because those are the gaps in the documentation.
+7. Work out with Marcus how urgency should be determined, since customers care most about urgent tickets and the text does not predict the label.
+
+What remains uncertain is whether the answers actually solve customers' problems, which only repeat-contact data from a live pilot can show; what the true hallucination rate is; and how the system will perform on the hidden set, which I have not seen. The free-tier model is also a moving part: its behaviour and availability can change without notice, and any change of model means re-running the evaluation before trusting the figures again.
+
+# Appendix A. Declaration of AI tool use
+
+This project was built with Claude Code (Anthropic), an AI coding assistant, working under my direction. The source code, the tests, the analysis scripts (`evaluation/discovery.py`, `evaluation/tune.py`, `evaluation/metrics.py`), the prompt library, and the drafts of every document in this submission, including this report, the five stage workbooks, the governance framework, the effort log and the video script, were produced with it. I chose the scope, reviewed what it produced, and accepted, changed or rejected the decisions it proposed. The decisions recorded in this report, including the choice of thresholds, the policy on which ticket types are never answered, the decision to report a conservative resolution figure, and the rejection of the intent-based re-ranking, are ones I reviewed and accepted.
+
+The figures in this report are produced by the code from the pack's data, not written by hand or by the assistant.
+
+[Author to add: one or two specific places where you overrode or corrected the assistant's output.]
+
+# Appendix B. Evaluation runs log
+
+The validation set was used repeatedly during the build, as the pack's Dataset Guide permits. The 120-ticket hidden set was not available and was never run. Table B1 lists every full run over the validation set.
+
+*Table B1. Every full run over the 80 validation tickets.*
+
+| Date | Run | Model | Duration | Answered / escalated / blocked | Notes |
+|---|---|---|---|---|---|
+| 17 Nov 2026 | First unattended run | deepseek-chat | 178 s | 63 / 17 / 0 | The gate. Log reconciled. One ticket stalled 48 s on the provider and the run continued |
+| 17 Nov 2026 | Rerun after a change to the metrics report | deepseek-chat (cached) | ~8 s | 63 / 17 / 0 | Replies from cache; identical decisions |
+| 17 Nov 2026 | Cold run from a clean copy of the repository | deepseek-chat (uncached) | 94 s | 62 / 17 / 1 | VAL-0070 blocked by the grounding guardrail; led to the filler-word change. Source of the uncached deepseek-chat latency figures |
+| 17 Nov 2026 | Rerun after the grounding fix | deepseek-chat (cached) | ~8 s | 63 / 17 / 0 | Source of the other deepseek-chat figures in this report |
+| 17 Nov 2026 | Outage drill with no API key and no cache | none | ~7 s | 0 / 80 / 0 | Every ticket escalated with a briefing; log reconciled |
+| 18 Nov 2026 | GitHub Actions CI run, no key | none | part of a 4-minute job | 0 / 80 / 0 | Passed; runs on every push |
+| 22 Nov 2026 | Free-model run (`96fd7713bba2`) | nvidia/nemotron-3.5-super-vl:free | 507.5 s | 56 / 23 / 1 | Primary results in this report. Six format repairs, four still failed and escalated; one blocked by grounding; no provider failures |
+
+# Appendix C. Full metrics tables
+
+The complete reports produced by the harness are in the repository:
+
+- `evaluation/results/validation_free_model/metrics.md` and `metrics.json` for the free-model run;
+- `evaluation/results/validation/metrics.md` and `metrics.json` for the `deepseek-chat` run.
+
+Each contains the per-class precision and recall for all 22 intents, the confusion list, the routing confusion table, the calibration table, and the five fairness tables. Table C1 reproduces the fairness segments for the `deepseek-chat` run.
+
+*Table C1. Fairness segments, deepseek-chat run (80 validation tickets).*
+
+| Segment | Tickets | Auto-answered % | Answered when label says answer % | Routing agreement % | Retrieval hit % | Citation hit % |
+|---|---|---|---|---|---|---|
+| Enterprise | 8 | 87.5 | 100.0 | 87.5 | 83.3 | 100.0 |
+| Business | 30 | 90.0 | 95.2 | 73.3 | 100.0 | 100.0 |
+| Standard | 42 | 69.0 | 95.2 | 76.2 | 92.0 | 95.2 |
+| Fluent | 61 | 77.0 | 95.0 | 82.0 | 93.2 | 97.4 |
+| Non-fluent | 19 | 84.2 | 100.0 | 57.9 | 100.0 | 100.0 |
+| Asia Pacific | 21 | 85.7 | 100.0 | 85.7 | 100.0 | 100.0 |
+| Europe | 25 | 84.0 | 100.0 | 80.0 | 89.5 | 93.8 |
+| Latin America | 7 | 57.1 | 100.0 | 85.7 | 100.0 | 100.0 |
+| North America | 27 | 74.1 | 85.7 | 63.0 | 92.9 | 100.0 |
+| Chat | 22 | 63.6 | 84.6 | 77.3 | 84.6 | 90.9 |
+| Docs comments | 16 | 75.0 | 100.0 | 75.0 | 100.0 | 100.0 |
+| Email | 31 | 90.3 | 100.0 | 77.4 | 95.5 | 100.0 |
+| Forum | 11 | 81.8 | 100.0 | 72.7 | 100.0 | 100.0 |
+| Short | 43 | 69.8 | 92.3 | 81.4 | 92.9 | 100.0 |
+| Long | 37 | 89.2 | 100.0 | 70.3 | 96.0 | 95.7 |
+
+Table C2 reproduces the threshold-tuning evidence from `python -m evaluation.tune`.
+
+*Table C2. Threshold-tuning evidence (500 development tickets, five-fold cross-validation).*
+
+| Measure | Value |
+|---|---|
+| Chunking: whole article, expected article ranked first / in top 3 | 87.4% / 95.8% |
+| Chunking: one passage per section, ranked first / in top 3 | 89.6% / 95.8% |
+| Classifier accuracy at C = 1, 10, 100, 1000 | 99.8% at every value |
+| Mean stated confidence at C = 1, 10, 100, 1000 | 54.3%, 89.6%, 97.8%, 99.5% |
+| Routing agreement if intent were known perfectly | 79.6% |
+| Best-passage score, answerable tickets: 1st, 5th, 25th percentile, median | 0.37, 0.48, 0.58, 0.64 |
+| Best-passage score, feature and unclear requests: 1st, 5th, 25th percentile, median | 0.13, 0.14, 0.30, 0.54 |
+| Answerable tickets with no passage at threshold 0.35 / 0.40 / 0.45 | 0.6% / 2.0% / 3.4% |
+| Urgency accuracy, cross-validated, against always "medium" | 48% against 45% |
+
+# Appendix D. Prompt register summary
+
+The full register, with prompt texts and change history, is in the Stage 3 workbook (`docs/workbooks/03_prompt_library.md`) and `prompts/README.md`. Table D1 summarises it. Classification and routing use no prompt.
+
+*Table D1. Prompt register.*
+
+| ID | Category | File | Purpose | Requirements | Version |
+|---|---|---|---|---|---|
+| PR-01 | Build | `prompts/build/answer_v1.md` | Draft a reply from retrieved passages only, with a citation on every sentence, as JSON | FR-05, FR-06, FR-07 | 1.0 |
+| PR-02 | Build | `REPAIR_MESSAGE` in `src/generate.py` | One retry when the reply is not in the required JSON shape | FR-05, FR-11 | 1.0 |
+| PR-03 | Evaluation | `prompts/evaluation/judge_v1.md` | Grade a sent answer against its passages and the ground-truth must-mention and must-not-claim lists | FR-06, FR-07, NFR-03 | 1.0, not yet used |
+| PR-04 | Review | `prompts/review/spec_review_v1.md` | Critique a specification against the requirement it came from | All FR | 1.0 |
+
+The build prompt's version is written to every decision-log row, so any answer can be traced to the exact prompt that produced it. PR-01 changed once, on 17 November, when its output example was made object-shaped after `deepseek-chat` returned bare strings; its model changed on 22 November.
+
+# Appendix E. Index of workbooks and documents
+
+Table E1 lists where each part of the submission lives. The Markdown sources are in the repository; the PDFs in the submission archive are generated from them.
+
+*Table E1. Where each document lives.*
+
+| Document | Source in the repository | In the archive |
+|---|---|---|
+| Stage 1 Discovery Workbook | `docs/workbooks/01_discovery_workbook.md` | `03_Workbooks` |
+| Stage 2 PRD, version 1.0 | `docs/workbooks/02_prd_v1.md` | `03_Workbooks` |
+| Stage 2 PRD, version 2.0 | `docs/workbooks/02_prd_v2.md` | `03_Workbooks` |
+| Stage 3 Prompt Library | `docs/workbooks/03_prompt_library.md` | `03_Workbooks` |
+| Stage 4 Sprint Plan | `docs/workbooks/04_sprint_plan.md` | `03_Workbooks` |
+| Stage 5 PRD Revision Log | `docs/workbooks/05_revision_log.md` | `03_Workbooks` |
+| Effort Log | `docs/workbooks/effort_log.md` | `03_Workbooks` |
+| Governance Framework | `docs/governance.md` | `03_Workbooks` |
+| Architecture | `docs/architecture.md` | `04_Source_Code` |
+| Design decisions | `docs/decisions.md` | `04_Source_Code` |
+| Video script | `docs/video_script.md` | `04_Source_Code` |
+| This report | `docs/report.md` | `02_Report` |
+
+The effort log's hours are approximate, taken from session timestamps, and record supervised AI-assisted work rather than hours of writing by hand. The work was done in three sessions rather than across three weeks, and the log says so.
+
+# Appendix F. Attribution
+
+The system uses the following open-source libraries, each under its own licence: LangGraph, Chroma, sentence-transformers with the `all-MiniLM-L6-v2` model, scikit-learn, NumPy, FastAPI, Uvicorn, Pydantic, python-dotenv, the OpenAI Python client, prometheus-client, httpx and pytest. Answers are drafted by `nvidia/nemotron-3.5-super-vl:free` through OpenRouter; the comparison run used `deepseek-chat`. The ticket data, documentation corpus, reference answers and interview transcripts are from the capstone pack. Code and documents were produced with Claude Code as declared in Appendix A.
