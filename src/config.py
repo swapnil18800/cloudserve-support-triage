@@ -59,7 +59,7 @@ for _name, _url in _PROVIDERS:
         LLM_API_KEY, LLM_BASE_URL = _key, _url
         break
 
-MODEL_NAME = os.getenv("MODEL_NAME", "meta-llama/llama-3.1-8b-instruct")
+MODEL_NAME = os.getenv("MODEL_NAME", "nvidia/nemotron-3.5-super-vl:free")
 LLM_TIMEOUT_SECONDS = _float("LLM_TIMEOUT_SECONDS", 30)
 LLM_MAX_RETRIES = _int("LLM_MAX_RETRIES", 3)
 LLM_CACHE_ENABLED = os.getenv("LLM_CACHE_ENABLED", "true").lower() == "true"

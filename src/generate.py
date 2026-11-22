@@ -106,7 +106,7 @@ def call_llm(messages: list[dict]) -> str:
         try:
             STATS["calls"] += 1
             response = client.chat.completions.create(
-                model=config.MODEL_NAME, messages=messages, temperature=0, max_tokens=700
+                model=config.MODEL_NAME, messages=messages, temperature=0, max_tokens=1500
             )
             content = response.choices[0].message.content or ""
             if config.LLM_CACHE_ENABLED:
