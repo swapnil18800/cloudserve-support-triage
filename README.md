@@ -26,8 +26,9 @@ python -m pip install -r requirements.txt
 cp .env.example .env
 ```
 
-Open `.env` and replace `your_key_here` with an OpenRouter key (free tier is enough). Groq or any
-OpenAI-compatible provider also works; the options are in `.env.example`.
+Open `.env` and replace `your_key_here` with an OpenRouter key. The default model,
+`nvidia/nemotron-3.5-super-vl:free`, is on OpenRouter's free tier. Groq or any OpenAI-compatible
+provider also works; the options are in `.env.example`.
 
 The first run downloads the `all-MiniLM-L6-v2` embedding model (about 90 MB), builds the search index
 and trains the classifier. That takes a minute or two once, and needs internet access. Nothing else
@@ -49,7 +50,8 @@ finishes the output directory contains:
 | `results.jsonl` | One line per ticket: decision, reason, citations, answer text or agent briefing |
 | `decisions.db` | The SQLite decision log for the run |
 
-80 tickets take about three minutes. Model replies are cached in `storage/llm_cache/`, so a repeat
+80 tickets take a few minutes on a paid model and longer on a free tier, where single replies
+occasionally take a minute; rate limits are retried with backoff and never stop the run. Model replies are cached in `storage/llm_cache/`, so a repeat
 run is faster and gives identical answers; set `LLM_CACHE_ENABLED=false` in `.env` to turn that off.
 
 ## Run the tests
@@ -187,9 +189,25 @@ The architecture is described in [docs/architecture.md](docs/architecture.md).
 - `monitoring/prometheus.yml` scrapes the API's `/metrics`; `monitoring/grafana_dashboard.json` is an importable dashboard.
 - `.github/workflows/ci.yml` runs the tests and a full keyless harness run on every push.
 
+## Project documents
+
+| Document | What it is |
+|---|---|
+| [docs/architecture.md](docs/architecture.md) | How the system is built, with diagrams |
+| [docs/decisions.md](docs/decisions.md) | Each design decision and the measurement behind it |
+| [docs/governance.md](docs/governance.md) | Decision logging, risk register, fairness audit, guardrails, incident procedure, kill switch |
+| [docs/report.md](docs/report.md) | The project report |
+| [docs/video_script.md](docs/video_script.md) | Script and run sheet for the demonstration video |
+| [docs/workbooks/](docs/workbooks/) | Stage 1 to 5 workbooks and the effort log |
+| [prompts/README.md](prompts/README.md) | The prompt register |
+
+The discovery figures are reproduced with `python -m evaluation.discovery` and the thresholds with
+`python -m evaluation.tune`.
+
 ## Attribution
 
-Written for the Forward Deployed AI Engineering capstone. Code was drafted with an AI coding
-assistant (Claude Code) and reviewed by the author. Libraries: LangGraph, Chroma, sentence-transformers
+Written for the Forward Deployed AI Engineering capstone. The code and the drafts of the project
+documents were produced with an AI coding assistant (Claude Code, Anthropic) under the author's
+direction and reviewed by the author. Libraries: LangGraph, Chroma, sentence-transformers
 (`all-MiniLM-L6-v2`), scikit-learn, FastAPI, Pydantic, the OpenAI Python client, prometheus-client, pytest.
 The datasets in `data/` are from the capstone pack.
