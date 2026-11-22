@@ -71,7 +71,7 @@
   .col { max-width: 760px; margin: 0 auto; }
 
   /* Composer */
-  .hero { margin: 7vh 0 22px; }
+  .hero { margin: 4vh 0 18px; }
   .hero h1 { font-size: 28px; font-weight: 600; letter-spacing: -.02em; margin: 0 0 6px; }
   .hero p { margin: 0; color: var(--muted); }
   .card { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow); }
@@ -80,8 +80,21 @@
   select, .field { background: var(--field); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; font-size: 14.5px; }
   select:focus, .field:focus, textarea:focus { outline: 2px solid var(--cite-bg); border-color: var(--cite); }
   .sample-row { display: flex; justify-content: flex-end; margin-bottom: 8px; }
-  .sample-pick { width: auto; max-width: 100%; border-color: transparent; background: transparent; color: var(--muted); cursor: pointer; }
-  .sample-pick:hover { background: var(--hover); color: var(--ink); }
+  .dd { position: relative; }
+  .dd-btn { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); background: var(--field); border-radius: 8px;
+            padding: 6px 10px; font-size: 14.5px; white-space: nowrap; }
+  .dd-btn:hover, .dd.open .dd-btn { background: var(--hover); }
+  .dd-btn svg { color: var(--faint); flex: none; }
+  .dd.quiet .dd-btn { border-color: transparent; background: transparent; color: var(--muted); font-weight: 550; }
+  .dd.quiet .dd-btn:hover, .dd.quiet.open .dd-btn { background: var(--hover); color: var(--ink); }
+  .dd-menu { position: absolute; top: calc(100% + 6px); left: 0; z-index: 40; min-width: 100%; max-height: 60vh; overflow-y: auto;
+             background: var(--panel); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 8px 30px rgba(0,0,0,.18); padding: 6px; }
+  .dd.right .dd-menu { left: auto; right: 0; width: min(440px, calc(100vw - 32px)); }
+  .dd-group { font-size: 11.5px; font-weight: 650; color: var(--faint); text-transform: uppercase; letter-spacing: .05em; padding: 10px 10px 4px; }
+  .dd-item { display: flex; gap: 8px; align-items: center; width: 100%; text-align: left; padding: 7px 10px; border-radius: 8px; font-size: 14.5px; }
+  .dd-item:hover, .dd-item:focus { background: var(--hover); outline: none; }
+  .dd-item.sel { font-weight: 600; }
+  .dd-item .dot { margin-top: 1px; }
   .subject { width: 100%; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; padding: 8px 2px; font-size: 16px; font-weight: 550; background: transparent; }
   .subject:focus { outline: none; border-color: var(--cite); }
   textarea.body { width: 100%; min-height: 130px; border: 0; resize: vertical; padding: 10px 2px; font-size: 16px; line-height: 1.55; background: transparent; }
@@ -155,8 +168,11 @@
   .passage { white-space: pre-wrap; margin-top: 16px; font-size: 15.5px; line-height: 1.65; }
   .drawer-note { margin-top: 18px; font-size: 13px; color: var(--faint); }
 
-  @media (max-width: 860px) {
+  .scrim { display: none; }
+  @media (max-width: 860px) { .sidebar { width: 236px; } .app.collapsed .sidebar { margin-left: -236px; } }
+  @media (max-width: 640px) {
     .sidebar { position: fixed; inset: 0 auto 0 0; z-index: 20; box-shadow: var(--shadow); }
+    .app:not(.collapsed) .scrim { display: block; position: fixed; inset: 0; z-index: 15; background: rgba(0,0,0,.35); }
     .app.reading .drawer { position: fixed; inset: 0 0 0 auto; width: min(400px, 100vw); z-index: 30; }
     .drawer-inner { width: min(400px, 100vw); }
     .kv { grid-template-columns: 1fr; gap: 2px 0; } .kv dd { margin-bottom: 8px; }
@@ -166,6 +182,7 @@
 </head>
 <body>
 <div class="app" id="app">
+  <div class="scrim" id="scrim"></div>
   <aside class="sidebar" aria-label="Tickets this session">
     <div class="side-top">
       <span class="brand">CloudServe Triage</span>
@@ -234,9 +251,10 @@ function save() { try { localStorage.setItem(STORE, JSON.stringify(history.slice
 
 /* ---------- sidebar ---------- */
 $("closeSide").onclick = () => app.classList.add("collapsed");
+$("scrim").onclick = () => app.classList.add("collapsed");
 $("openSide").onclick = () => app.classList.remove("collapsed");
-if (window.innerWidth < 860) app.classList.add("collapsed");
-$("newTicket").onclick = () => { showComposer(); if (window.innerWidth < 860) app.classList.add("collapsed"); };
+if (window.innerWidth < 640) app.classList.add("collapsed");
+$("newTicket").onclick = () => { showComposer(); if (window.innerWidth < 640) app.classList.add("collapsed"); };
 $("clearHist").onclick = () => { history = []; save(); renderHistory(); showComposer(); };
 
 function titleOf(t) {
@@ -252,7 +270,7 @@ function renderHistory() {
     </button>`).join("");
   box.querySelectorAll(".hist").forEach((b) => b.onclick = () => {
     showEntry(history.find((h) => h.id === b.dataset.id));
-    if (window.innerWidth < 860) app.classList.add("collapsed");
+    if (window.innerWidth < 640) app.classList.add("collapsed");
   });
 }
 
@@ -273,23 +291,36 @@ $("killSwitch").onclick = async () => {
 };
 
 /* ---------- composer ---------- */
+/* A small dropdown that works everywhere (native <select> menus do not open in some embedded browsers). */
+const CHEVRON = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>';
+function dropdown(el, { items, value, placeholder, onPick, render }) {
+  const current = items.find((it) => it.value === value);
+  el.innerHTML = `<button type="button" class="dd-btn" aria-haspopup="listbox">${esc(current ? current.label : placeholder)}${CHEVRON}</button>
+    <div class="dd-menu" role="listbox" hidden>${render ? render(items) : items.map((it) =>
+      `<button type="button" class="dd-item ${it.value === value ? "sel" : ""}" data-v="${esc(it.value)}">${esc(it.label)}</button>`).join("")}</div>`;
+  const btn = el.querySelector(".dd-btn"), menu = el.querySelector(".dd-menu");
+  btn.onclick = (e) => { e.stopPropagation(); const open = menu.hidden; closeMenus(); menu.hidden = !open; el.classList.toggle("open", open); };
+  menu.querySelectorAll(".dd-item").forEach((b) => b.onclick = (e) => { e.stopPropagation(); closeMenus(); onPick(b.dataset.v); });
+}
+function closeMenus() { document.querySelectorAll(".dd-menu").forEach((m) => (m.hidden = true)); document.querySelectorAll(".dd.open").forEach((d) => d.classList.remove("open")); }
+document.addEventListener("click", closeMenus);
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeMenus(); });
+
+const TIERS = { standard: "Standard plan", business: "Business plan", enterprise: "Enterprise plan" };
+const FLUENCY = { fluent: "Fluent English", non_fluent: "Non-fluent English" };
+const SAMPLE_DOT = { "Should be answered": "auto_respond", "Should escalate": "escalate", "Should be blocked": "block", "Malformed input": "escalate" };
+
 function showComposer() {
   currentId = null; renderHistory(); closeDrawer();
   $("topTitle").textContent = "";
-  const groups = {};
-  samples.forEach((s, i) => (groups[s.group] = groups[s.group] || []).push(`<option value="${i}">${esc(s.label)}</option>`));
-  const sampleOptions = Object.entries(groups).map(([g, o]) => `<optgroup label="${esc(g)}">${o.join("")}</optgroup>`).join("");
-  const opt = (map, v) => Object.entries(map).map(([k, l]) => `<option value="${k}" ${k === v ? "selected" : ""}>${l}</option>`).join("");
   view.innerHTML = `
     <div class="hero"><h1>What does the customer need?</h1>
       <p>Type a support ticket, or load a sample. The system answers it from CloudServe's documentation, hands it to a person, or blocks it.</p></div>
-    <div class="sample-row"><select id="fSample" class="sample-pick" aria-label="Load a sample"><option value="">Load a sample ticket…</option>${sampleOptions}</select></div>
+    <div class="sample-row"><div class="dd quiet right" id="ddSample"></div></div>
     <div class="card composer">
       <div class="meta-row">
-        ${draft.mode === "form" ? `
-        <select id="fChannel" aria-label="Channel">${opt(CHANNELS, draft.channel)}</select>
-        <select id="fTier" aria-label="Plan">${opt({ standard: "Standard plan", business: "Business plan", enterprise: "Enterprise plan" }, draft.tier)}</select>
-        <select id="fFluency" aria-label="English">${opt({ fluent: "Fluent English", non_fluent: "Non-fluent English" }, draft.fluency)}</select>` : `<span class="text-btn" style="cursor:default">Raw ticket JSON</span>`}
+        ${draft.mode === "form" ? `<div class="dd" id="ddChannel"></div><div class="dd" id="ddTier"></div><div class="dd" id="ddFluency"></div>`
+          : `<span class="text-btn" style="cursor:default">Raw ticket JSON</span>`}
       </div>
       ${draft.mode === "form" ? `
         <input id="fSubject" class="subject" placeholder="Subject" value="${esc(draft.subject)}" ${draft.channel === "chat" ? "hidden" : ""}>
@@ -306,16 +337,31 @@ function showComposer() {
     <div class="hint">⌘ / Ctrl + Enter to process</div>`;
 
   const sync = () => {
-    if (draft.mode === "form") {
-      draft.channel = $("fChannel").value; draft.tier = $("fTier").value; draft.fluency = $("fFluency").value;
-      draft.subject = $("fSubject").value; draft.body = $("fBody").value;
-    } else draft.json = $("fJson").value;
+    if (draft.mode === "form") { draft.subject = $("fSubject").value; draft.body = $("fBody").value; }
+    else draft.json = $("fJson").value;
     draft.live = $("fLive").checked;
     $("fSend").disabled = draft.mode === "form" ? !draft.body.trim() : !draft.json.trim();
   };
-  view.querySelectorAll("input, textarea, select:not(#fSample)").forEach((el) => el.addEventListener("input", sync));
-  if (draft.mode === "form") $("fChannel").addEventListener("change", () => { sync(); $("fSubject").hidden = draft.channel === "chat"; });
-  $("fSample").onchange = (e) => { if (e.target.value !== "") loadSample(samples[+e.target.value]); };
+  const toItems = (map) => Object.entries(map).map(([value, label]) => ({ value, label }));
+  if (draft.mode === "form") {
+    dropdown($("ddChannel"), { items: toItems(CHANNELS), value: draft.channel, onPick: (v) => { sync(); draft.channel = v; showComposer(); } });
+    dropdown($("ddTier"), { items: toItems(TIERS), value: draft.tier, onPick: (v) => { sync(); draft.tier = v; showComposer(); } });
+    dropdown($("ddFluency"), { items: toItems(FLUENCY), value: draft.fluency, onPick: (v) => { sync(); draft.fluency = v; showComposer(); } });
+  }
+  const sampleItems = samples.map((sm, i) => ({ value: String(i), label: sm.label, group: sm.group }));
+  dropdown($("ddSample"), {
+    items: sampleItems, placeholder: samples.length ? "Load a sample ticket" : "Samples unavailable",
+    onPick: (v) => loadSample(samples[+v]),
+    render: (items) => {
+      let html = "", group = null;
+      for (const it of items) {
+        if (it.group !== group) { group = it.group; html += `<div class="dd-group">${esc(group)}</div>`; }
+        html += `<button type="button" class="dd-item" data-v="${it.value}"><span class="dot ${SAMPLE_DOT[it.group] || ""}"></span>${esc(it.label)}</button>`;
+      }
+      return html;
+    },
+  });
+  view.querySelectorAll("input, textarea").forEach((el) => el.addEventListener("input", sync));
   $("fMode").onclick = () => {
     sync();
     if (draft.mode === "form") { draft.json = JSON.stringify(buildTicket(), null, 2); draft.mode = "json"; }
