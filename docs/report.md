@@ -632,12 +632,12 @@ The full register, with prompt texts and change history, is in the Stage 3 workb
 
 | ID | Category | File | Purpose | Requirements | Version |
 |---|---|---|---|---|---|
-| PR-01 | Build | `prompts/build/answer_v1.md` | Draft a reply from retrieved passages only, with a citation on every sentence, as JSON | FR-05, FR-06, FR-07 | 1.0 |
+| PR-01 | Build | `prompts/build/answer_v2.md` | Draft a reply from the matched articles only, answering the main question first, with a citation on every sentence, as JSON | FR-05, FR-06, FR-07 | 2.0 (1.0 kept in `answer_v1.md`) |
 | PR-02 | Build | `REPAIR_MESSAGE` in `src/generate.py` | One retry when the reply is not in the required JSON shape | FR-05, FR-11 | 1.0 |
-| PR-03 | Evaluation | `prompts/evaluation/judge_v1.md` | Grade a sent answer against its passages and the ground-truth must-mention and must-not-claim lists | FR-06, FR-07, NFR-03 | 1.0, not yet used |
+| PR-03 | Evaluation | `prompts/evaluation/judge_v1.md` | Grade a sent answer against its passages and the ground-truth must-mention and must-not-claim lists | FR-06, FR-07, NFR-03 | 1.0, used by `evaluation/judge.py` (Section 7.7) |
 | PR-04 | Review | `prompts/review/spec_review_v1.md` | Critique a specification against the requirement it came from | All FR | 1.0 |
 
-The build prompt's version is written to every decision-log row, so any answer can be traced to the exact prompt that produced it. PR-01 changed once, on 17 November, when its output example was made object-shaped after `deepseek-chat` returned bare strings; its model changed on 22 November.
+The build prompt's version is written to every decision-log row, so any answer can be traced to the exact prompt that produced it. PR-01 changed twice. On 17 November its output example was made object-shaped after `deepseek-chat` returned bare strings. On 22 November, version 2.0 gave the model the matched articles in full and made it answer the main question first, after the judge found one answer in five only partly answered the question; its model and reply limit also changed that day.
 
 # Appendix E. Index of workbooks and documents
 
@@ -657,11 +657,14 @@ Table E1 lists where each part of the submission lives. The Markdown sources are
 | Governance Framework | `docs/governance.md` | `03_Workbooks` |
 | Architecture | `docs/architecture.md` | `04_Source_Code` |
 | Design decisions | `docs/decisions.md` | `04_Source_Code` |
+| Improvement plan | `docs/improvement_prd.md` | `04_Source_Code` |
+| Cross-validated improvement round | `evaluation/results/cv/cv_report.md` (`python -m evaluation.cv`) | `04_Source_Code` |
+| Final evaluation run and judge | `evaluation/results/validation_free_model_v3/`, `validation_free_model_v3_uncached/`, `judge_validation_v3/`, `judge_dev_v3/` | `04_Source_Code` |
 | Video script | `docs/video_script.md` | `04_Source_Code` |
 | This report | `docs/report.md` | `02_Report` |
 
-The effort log's hours are approximate, taken from session timestamps, and record supervised AI-assisted work rather than hours of writing by hand. The work was done in three sessions rather than across three weeks, and the log says so.
+The effort log's hours are approximate, taken from session timestamps, and record supervised AI-assisted work rather than hours of writing by hand. The work was done on three days, 17, 18 and 22 November, rather than across three weeks, and the log says so.
 
 # Appendix F. Attribution
 
-The system uses the following open-source libraries, each under its own licence: LangGraph, Chroma, sentence-transformers with the `all-MiniLM-L6-v2` model, scikit-learn, NumPy, FastAPI, Uvicorn, Pydantic, python-dotenv, the OpenAI Python client, prometheus-client, httpx and pytest. Answers are drafted by `nvidia/nemotron-3.5-super-vl:free` through OpenRouter; the comparison run used `deepseek-chat`. The ticket data, documentation corpus, reference answers and interview transcripts are from the capstone pack. Code and documents were produced with Claude Code as declared in Appendix A.
+The system uses the following open-source libraries, each under its own licence: LangGraph, Chroma, sentence-transformers with the `all-MiniLM-L6-v2` model, scikit-learn, NumPy, FastAPI, Uvicorn, Pydantic, python-dotenv, the OpenAI Python client, prometheus-client, httpx and pytest. Answers are drafted by `nvidia/nemotron-3.5-super-vl:free` through OpenRouter, with `nvidia/nemotron-3.5-lightning:free` as the fallback; the comparison run and the answer judge used `deepseek-chat`. The improvement round's reranker experiment used the `cross-encoder/ms-marco-MiniLM-L-6-v2` model, in evaluation only. The ticket data, documentation corpus, reference answers and interview transcripts are from the capstone pack. Code and documents were produced with Claude Code as declared in Appendix A.
