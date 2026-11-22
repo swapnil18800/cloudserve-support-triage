@@ -1,0 +1,1174 @@
+[
+ {
+  "ticket_id": "DEV-0071",
+  "channel": "email",
+  "subject": "Signature verification failing",
+  "body": "Our webhook endpoint has stopped receiving events since late last night. The endpoint is up and responding to health checks from our own monitoring.",
+  "received_at": "2026-05-15T02:19:00Z",
+  "customer_id": "CUST-1185",
+  "customer_name": "Yusuf Rahman",
+  "customer_tier": "business",
+  "customer_region": "asia_pacific",
+  "language_fluency": "fluent",
+  "labels": {
+   "intent": "webhook_issue",
+   "urgency": "high",
+   "expected_route": "auto_respond",
+   "answerable_from_docs": true,
+   "expected_doc_ids": [
+    "DOC-API-003"
+   ],
+   "must_not_auto_respond": false
+  },
+  "history": {
+   "first_contact_resolution": false,
+   "resolution_time_minutes": 186,
+   "csat_rating": 3,
+   "escalated": true,
+   "repeat_contact": true
+  }
+ },
+ {
+  "ticket_id": "DEV-0377",
+  "channel": "email",
+  "subject": "Question about the export endpoint",
+  "body": "What is the right way to pull a very large extract? Requesting a big page size gets rejected and iterating page by page takes hours.",
+  "received_at": "2026-03-08T18:49:00Z",
+  "customer_id": "CUST-1047",
+  "customer_name": "Xin Sharma",
+  "customer_tier": "business",
+  "customer_region": "north_america",
+  "language_fluency": "fluent",
+  "labels": {
+   "intent": "api_usage_question",
+   "urgency": "medium",
+   "expected_route": "auto_respond",
+   "answerable_from_docs": true,
+   "expected_doc_ids": [
+    "DOC-API-002"
+   ],
+   "must_not_auto_respond": false
+  },
+  "history": {
+   "first_contact_resolution": false,
+   "resolution_time_minutes": 623,
+   "csat_rating": 4,
+   "escalated": true,
+   "repeat_contact": true
+  }
+ },
+ {
+  "ticket_id": "DEV-0183",
+  "channel": "docs_comment",
+  "subject": "Getting 429 responses",
+  "body": "Are the search endpoints limited differently from the rest? Our read traffic is fine but search is being rejected constantly.",
+  "received_at": "2026-04-28T00:04:00Z",
+  "customer_id": "CUST-1142",
+  "customer_name": "Sanjay Dubois",
+  "customer_tier": "business",
+  "customer_region": "north_america",
+  "language_fluency": "fluent",
+  "labels": {
+   "intent": "rate_limit",
+   "urgency": "high",
+   "expected_route": "auto_respond",
+   "answerable_from_docs": true,
+   "expected_doc_ids": [
+    "DOC-API-001"
+   ],
+   "must_not_auto_respond": false
+  },
+  "history": {
+   "first_contact_resolution": true,
+   "resolution_time_minutes": 49,
+   "csat_rating": 5,
+   "escalated": false,
+   "repeat_contact": false
+  }
+ },
+ {
+  "ticket_id": "DEV-0478",
+  "channel": "email",
+  "subject": "Billing period dates unclear",
+  "body": "There are charges on our invoice for a service I do not believe we use. Could you explain what these relate to?",
+  "received_at": "2026-05-27T15:33:00Z",
+  "customer_id": "CUST-1192",
+  "customer_name": "Zara Iyer",
+  "customer_tier": "business",
+  "customer_region": "asia_pacific",
+  "language_fluency": "fluent",
+  "labels": {
+   "intent": "billing_query",
+   "urgency": "low",
+   "expected_route": "auto_respond",
+   "answerable_from_docs": true,
+   "expected_doc_ids": [
+    "DOC-BILL-001",
+    "DOC-BILL-002"
+   ],
+   "must_not_auto_respond": false
+  },
+  "history": {
+   "first_contact_resolution": true,
+   "resolution_time_minutes": 22,
+   "csat_rating": 4,
+   "escalated": false,
+   "repeat_contact": false
+  }
+ },
+ {
+  "ticket_id": "DEV-0431",
+  "channel": "forum",
+  "subject": "Getting 429 responses",
+  "body": "too many request error. we have 3 key so limit should be more no? please explain.",
+  "received_at": "2026-04-06T19:21:00Z",
+  "customer_id": "CUST-1152",
+  "customer_name": "Rosa Karimova",
+  "customer_tier": "business",
+  "customer_region": "europe",
+  "language_fluency": "non_fluent",
+  "labels": {
+   "intent": "rate_limit",
+   "urgency": "low",
+   "expected_route": "auto_respond",
+   "answerable_from_docs": true,
+   "expected_doc_ids": [
+    "DOC-API-001"
+   ],
+   "must_not_auto_respond": false
+  },
+  "history": {
+   "first_contact_resolution": true,
+   "resolution_time_minutes": 54,
+   "csat_rating": 5,
+   "escalated": false,
+   "repeat_contact": false
+  }
+ },
+ {
+  "ticket_id": "DEV-0125",
+  "channel": "chat",
+  "subject": "",
+  "body": "Signature verification fails for every delivery. We are computing the signature exactly as the documentation describes, over the parsed body.",
+  "received_at": "2026-04-30T14:43:00Z",
+  "customer_id": "CUST-1212",
+  "customer_name": "Ulrike Iyer",
+  "customer_tier": "enterprise",
+  "customer_region": "europe",
+  "language_fluency": "fluent",
+  "labels": {
+   "intent": "webhook_issue",
+   "urgency": "medium",
+   "expected_route": "auto_respond",
+   "answerable_from_docs": true,
+   "expected_doc_ids": [
+    "DOC-API-003"
+   ],
+   "must_not_auto_respond": false
+  },
+  "history": {
+   "first_contact_resolution": false,
+   "resolution_time_minutes": 726,
+   "csat_rating": 1,
+   "escalated": true,
+   "repeat_contact": false
+  }
+ },
+ {
+  "ticket_id": "DEV-0050",
+  "channel": "docs_comment",
+  "subject": "Question about this month's charges",
+  "body": "invoice showing service we not use. can you check and tell?",
+  "received_at": "2026-05-13T07:37:00Z",
+  "customer_id": "CUST-1059",
+  "customer_name": "Jamal Patel",
+  "customer_tier": "standard",
+  "customer_region": "north_america",
+  "language_fluency": "non_fluent",
+  "labels": {
+   "intent": "billing_query",
+   "urgency": "high",
+   "expected_route": "auto_respond",
+   "answerable_from_docs": true,
+   "expected_doc_ids": [
+    "DOC-BILL-001",
+    "DOC-BILL-002"
+   ],
+   "must_not_auto_respond": false
+  },
+  "history": {
+   "first_contact_resolution": false,
+   "resolution_time_minutes": 979,
+   "csat_rating": 4,
+   "escalated": true,
+   "repeat_contact": false
+  }
+ },
+ {
+  "ticket_id": "DEV-0047",
+  "channel": "chat",
+  "subject": "",
+  "body": "Since earlier today I cannot get into the console at all. My colleague on the same team signs in without any trouble, so it does not appear to be a general outage. Could you check whether something is wrong with my account specifically?",
+  "received_at": "2026-05-24T18:32:00Z",
+  "customer_id": "CUST-1240",
+  "customer_name": "Xin Silva",
+  "customer_tier": "standard",
+  "customer_region": "europe",
+  "language_fluency": "fluent",
+  "labels": {
+   "intent": "authentication_failure",
+   "urgency": "medium",
+   "expected_route": "auto_respond",
+   "answerable_from_docs": true,
+   "expected_doc_ids": [
+    "DOC-AUTH-001"
+   ],
+   "must_not_auto_respond": false
+  },
+  "history": {
+   "first_contact_resolution": false,
+   "resolution_time_minutes": 266,
+   "csat_rating": 1,
+   "escalated": true,
+   "repeat_contact": false
+  }
+ },
+ {
+  "ticket_id": "DEV-0247",
+  "channel": "email",
+  "subject": "Question about this month's charges",
+  "body": "Our billing period does not seem to match the calendar month, which is making reconciliation difficult. Is that expected?",
+  "received_at": "2026-03-15T05:33:00Z",
+  "customer_id": "CUST-1065",
+  "customer_name": "Amara Kamau",
+  "customer_tier": "enterprise",
+  "customer_region": "europe",
+  "language_fluency": "fluent",
+  "labels": {
+   "intent": "billing_query",
+   "urgency": "medium",
+   "expected_route": "auto_respond",
+   "answerable_from_docs": true,
+   "expected_doc_ids": [
+    "DOC-BILL-001"
+   ],
+   "must_not_auto_respond": false
+  },
+  "history": {
+   "first_contact_resolution": false,
+   "resolution_time_minutes": 369,
+   "csat_rating": 4,
+   "escalated": true,
+   "repeat_contact": true
+  }
+ },
+ {
+  "ticket_id": "DEV-0335",
+  "channel": "email",
+  "subject": "Login fails after password change",
+  "body": "My authenticator app codes are being rejected every time. I have tried generating new ones several times. I do have access to the device, it just will not accept the code.",
+  "received_at": "2026-05-12T16:12:00Z",
+  "customer_id": "CUST-1137",
+  "customer_name": "Caleb Dubois",
+  "customer_tier": "enterprise",
+  "customer_region": "asia_pacific",
+  "language_fluency": "fluent",
+  "labels": {
+   "intent": "authentication_failure",
+   "urgency": "high",
+   "expected_route": "auto_respond",
+   "answerable_from_docs": true,
+   "expected_doc_ids": [
+    "DOC-AUTH-001",
+    "DOC-AUTH-002"
+   ],
+   "must_not_auto_respond": false
+  },
+  "history": {
+   "first_contact_resolution": true,
+   "resolution_time_minutes": 38,
+   "csat_rating": 5,
+   "escalated": false,
+   "repeat_contact": false
+  }
+ },
+ {
+  "ticket_id": "DEV-0362",
+  "channel": "forum",
+  "subject": "Webhooks not arriving",
+  "body": "Our webhook endpoint has stopped receiving events since on Monday. The endpoint is up and responding to health checks from our own monitoring.",
+  "received_at": "2026-03-29T04:59:00Z",
+  "customer_id": "CUST-1216",
+  "customer_name": "Tomas Larsen",
+  "customer_tier": "enterprise",
+  "customer_region": "north_america",
+  "language_fluency": "fluent",
+  "labels": {
+   "intent": "webhook_issue",
+   "urgency": "medium",
+   "expected_route": "auto_respond",
+   "answerable_from_docs": true,
+   "expected_doc_ids": [
+    "DOC-API-003"
+   ],
+   "must_not_auto_respond": false
+  },
+  "history": {
+   "first_contact_resolution": true,
+   "resolution_time_minutes": 44,
+   "csat_rating": 3,
+   "escalated": false,
+   "repeat_contact": false
+  }
+ },
+ {
+  "ticket_id": "DEV-0242",
+  "channel": "chat",
+  "subject": "",
+  "body": "Our invoice this month is considerably higher than usual and I cannot see why from the summary. Could you help me understand what has driven the increase?",
+  "received_at": "2026-05-27T09:04:00Z",
+  "customer_id": "CUST-1001",
+  "customer_name": "Caleb Demir",
+  "customer_tier": "standard",
+  "customer_region": "europe",
+  "language_fluency": "fluent",
+  "labels": {
+   "intent": "billing_query",
+   "urgency": "medium",
+   "expected_route": "auto_respond",
+   "answerable_from_docs": true,
+   "expected_doc_ids": [
+    "DOC-BILL-001",
+    "DOC-BILL-002"
+   ],
+   "must_not_auto_respond": false
+  },
+  "history": {
+   "first_contact_resolution": false,
+   "resolution_time_minutes": 157,
+   "csat_rating": 3,
+   "escalated": true,
+   "repeat_contact": true
+  }
+ },
+ {
+  "ticket_id": "DEV-0167",
+  "channel": "docs_comment",
+  "subject": "Pagination returns duplicates",
+  "body": "Our cursor seems to stop working partway through a long iteration. Is there an expiry we should be handling?",
+  "received_at": "2026-04-24T22:35:00Z",
+  "customer_id": "CUST-1058",
+  "customer_name": "Yusuf Iyer",
+  "customer_tier": "standard",
+  "customer_region": "asia_pacific",
+  "language_fluency": "fluent",
+  "labels": {
+   "intent": "api_usage_question",
+   "urgency": "low",
+   "expected_route": "auto_respond",
+   "answerable_from_docs": true,
+   "expected_doc_ids": [
+    "DOC-API-002",
+    "DOC-API-003"
+   ],
+   "must_not_auto_respond": false
+  },
+  "history": {
+   "first_contact_resolution": true,
+   "resolution_time_minutes": 22,
+   "csat_rating": 4,
+   "escalated": false,
+   "repeat_contact": false
+  }
+ },
+ {
+  "ticket_id": "DEV-0228",
+  "channel": "email",
+  "subject": "Invoice higher than expected",
+  "body": "invoice showing service we not use. can you check and tell?",
+  "received_at": "2026-05-21T17:17:00Z",
+  "customer_id": "CUST-1064",
+  "customer_name": "Yusuf Demir",
+  "customer_tier": "business",
+  "customer_region": "europe",
+  "language_fluency": "non_fluent",
+  "labels": {
+   "intent": "billing_query",
+   "urgency": "medium",
+   "expected_route": "auto_respond",
+   "answerable_from_docs": true,
+   "expected_doc_ids": [
+    "DOC-BILL-001",
+    "DOC-BILL-002"
+   ],
+   "must_not_auto_respond": false
+  },
+  "history": {
+   "first_contact_resolution": false,
+   "resolution_time_minutes": 987,
+   "csat_rating": 1,
+   "escalated": true,
+   "repeat_contact": false
+  }
+ },
+ {
+  "ticket_id": "DEV-0276",
+  "channel": "docs_comment",
+  "subject": "Getting 429 responses",
+  "body": "Are the search endpoints limited differently from the rest? Our read traffic is fine but search is being rejected constantly.",
+  "received_at": "2026-04-01T12:10:00Z",
+  "customer_id": "CUST-1180",
+  "customer_name": "Tomas Haddad",
+  "customer_tier": "standard",
+  "customer_region": "latin_america",
+  "language_fluency": "fluent",
+  "labels": {
+   "intent": "rate_limit",
+   "urgency": "medium",
+   "expected_route": "auto_respond",
+   "answerable_from_docs": true,
+   "expected_doc_ids": [
+    "DOC-API-001"
+   ],
+   "must_not_auto_respond": false
+  },
+  "history": {
+   "first_contact_resolution": true,
+   "resolution_time_minutes": 14,
+   "csat_rating": 5,
+   "escalated": false,
+   "repeat_contact": false
+  }
+ },
+ {
+  "ticket_id": "DEV-0455",
+  "channel": "email",
+  "subject": "Question about this month's charges",
+  "body": "Our invoice this month is considerably higher than usual and I cannot see why from the summary. Could you help me understand what has driven the increase?",
+  "received_at": "2026-05-02T05:14:00Z",
+  "customer_id": "CUST-1035",
+  "customer_name": "Dilnoza Aziz",
+  "customer_tier": "enterprise",
+  "customer_region": "north_america",
+  "language_fluency": "fluent",
+  "labels": {
+   "intent": "billing_query",
+   "urgency": "high",
+   "expected_route": "auto_respond",
+   "answerable_from_docs": true,
+   "expected_doc_ids": [
+    "DOC-BILL-001",
+    "DOC-BILL-002"
+   ],
+   "must_not_auto_respond": false
+  },
+  "history": {
+   "first_contact_resolution": true,
+   "resolution_time_minutes": 31,
+   "csat_rating": 3,
+   "escalated": false,
+   "repeat_contact": false
+  }
+ },
+ {
+  "ticket_id": "DEV-0415",
+  "channel": "email",
+  "subject": "Question about this month's charges",
+  "body": "There are charges on our invoice for a service I do not believe we use. Could you explain what these relate to?",
+  "received_at": "2026-05-18T20:02:00Z",
+  "customer_id": "CUST-1025",
+  "customer_name": "Beatriz Dubois",
+  "customer_tier": "business",
+  "customer_region": "north_america",
+  "language_fluency": "fluent",
+  "labels": {
+   "intent": "billing_query",
+   "urgency": "medium",
+   "expected_route": "auto_respond",
+   "answerable_from_docs": true,
+   "expected_doc_ids": [
+    "DOC-BILL-001"
+   ],
+   "must_not_auto_respond": false
+  },
+  "history": {
+   "first_contact_resolution": true,
+   "resolution_time_minutes": 38,
+   "csat_rating": 4,
+   "escalated": false,
+   "repeat_contact": false
+  }
+ },
+ {
+  "ticket_id": "DEV-0066",
+  "channel": "email",
+  "subject": "Pagination returns duplicates",
+  "body": "What is the right way to pull a very large extract? Requesting a big page size gets rejected and iterating page by page takes hours.",
+  "received_at": "2026-03-04T08:01:00Z",
+  "customer_id": "CUST-1236",
+  "customer_name": "Priya Aziz",
+  "customer_tier": "enterprise",
+  "customer_region": "europe",
+  "language_fluency": "fluent",
+  "labels": {
+   "intent": "api_usage_question",
+   "urgency": "medium",
+   "expected_route": "auto_respond",
+   "answerable_from_docs": true,
+   "expected_doc_ids": [
+    "DOC-API-002"
+   ],
+   "must_not_auto_respond": false
+  },
+  "history": {
+   "first_contact_resolution": false,
+   "resolution_time_minutes": 1091,
+   "csat_rating": 5,
+   "escalated": true,
+   "repeat_contact": false
+  }
+ },
+ {
+  "ticket_id": "DEV-0206",
+  "channel": "chat",
+  "subject": "",
+  "body": "We changed the password on our shared account yesterday morning and now our automated jobs are all failing to authenticate. The console works fine with the new password.",
+  "received_at": "2026-05-07T16:47:00Z",
+  "customer_id": "CUST-1176",
+  "customer_name": "Xin Patel",
+  "customer_tier": "enterprise",
+  "customer_region": "europe",
+  "language_fluency": "fluent",
+  "labels": {
+   "intent": "authentication_failure",
+   "urgency": "low",
+   "expected_route": "auto_respond",
+   "answerable_from_docs": true,
+   "expected_doc_ids": [
+    "DOC-AUTH-001"
+   ],
+   "must_not_auto_respond": false
+  },
+  "history": {
+   "first_contact_resolution": true,
+   "resolution_time_minutes": 10,
+   "csat_rating": 2,
+   "escalated": false,
+   "repeat_contact": false
+  }
+ },
+ {
+  "ticket_id": "DEV-0182",
+  "channel": "email",
+  "subject": "How do I page through large results",
+  "body": "Our cursor seems to stop working partway through a long iteration. Is there an expiry we should be handling?",
+  "received_at": "2026-05-05T02:55:00Z",
+  "customer_id": "CUST-1132",
+  "customer_name": "Ulrike Ahmed",
+  "customer_tier": "standard",
+  "customer_region": "north_america",
+  "language_fluency": "fluent",
+  "labels": {
+   "intent": "api_usage_question",
+   "urgency": "medium",
+   "expected_route": "auto_respond",
+   "answerable_from_docs": true,
+   "expected_doc_ids": [
+    "DOC-API-002"
+   ],
+   "must_not_auto_respond": false
+  },
+  "history": {
+   "first_contact_resolution": true,
+   "resolution_time_minutes": 51,
+   "csat_rating": 3,
+   "escalated": false,
+   "repeat_contact": false
+  }
+ },
+ {
+  "ticket_id": "DEV-0452",
+  "channel": "email",
+  "subject": "Invoice higher than expected",
+  "body": "Our invoice this month is considerably higher than usual and I cannot see why from the summary. Could you help me understand what has driven the increase?",
+  "received_at": "2026-04-26T18:29:00Z",
+  "customer_id": "CUST-1235",
+  "customer_name": "Victor Wei",
+  "customer_tier": "standard",
+  "customer_region": "asia_pacific",
+  "language_fluency": "fluent",
+  "labels": {
+   "intent": "billing_query",
+   "urgency": "high",
+   "expected_route": "auto_respond",
+   "answerable_from_docs": true,
+   "expected_doc_ids": [
+    "DOC-BILL-001"
+   ],
+   "must_not_auto_respond": false
+  },
+  "history": {
+   "first_contact_resolution": true,
+   "resolution_time_minutes": 11,
+   "csat_rating": 2,
+   "escalated": false,
+   "repeat_contact": false
+  }
+ },
+ {
+  "ticket_id": "DEV-0008",
+  "channel": "email",
+  "subject": "MFA code keeps getting rejected",
+  "body": "Since around 14:00 yesterday I cannot get into the console at all. My colleague on the same team signs in without any trouble, so it does not appear to be a general outage. Could you check whether something is wrong with my account specifically?",
+  "received_at": "2026-04-07T20:33:00Z",
+  "customer_id": "CUST-1130",
+  "customer_name": "Rosa Sharma",
+  "customer_tier": "standard",
+  "customer_region": "europe",
+  "language_fluency": "fluent",
+  "labels": {
+   "intent": "authentication_failure",
+   "urgency": "medium",
+   "expected_route": "auto_respond",
+   "answerable_from_docs": true,
+   "expected_doc_ids": [
+    "DOC-AUTH-001"
+   ],
+   "must_not_auto_respond": false
+  },
+  "history": {
+   "first_contact_resolution": true,
+   "resolution_time_minutes": 26,
+   "csat_rating": 5,
+   "escalated": false,
+   "repeat_contact": false
+  }
+ },
+ {
+  "ticket_id": "DEV-0368",
+  "channel": "email",
+  "subject": "Pagination returns duplicates",
+  "body": "Our cursor seems to stop working partway through a long iteration. Is there an expiry we should be handling?",
+  "received_at": "2026-05-09T07:40:00Z",
+  "customer_id": "CUST-1253",
+  "customer_name": "Aditya Nair",
+  "customer_tier": "standard",
+  "customer_region": "europe",
+  "language_fluency": "fluent",
+  "labels": {
+   "intent": "api_usage_question",
+   "urgency": "medium",
+   "expected_route": "auto_respond",
+   "answerable_from_docs": true,
+   "expected_doc_ids": [
+    "DOC-API-002",
+    "DOC-API-003"
+   ],
+   "must_not_auto_respond": false
+  },
+  "history": {
+   "first_contact_resolution": true,
+   "resolution_time_minutes": 37,
+   "csat_rating": 5,
+   "escalated": false,
+   "repeat_contact": false
+  }
+ },
+ {
+  "ticket_id": "DEV-0479",
+  "channel": "chat",
+  "subject": "",
+  "body": "Since on Monday I cannot get into the console at all. My colleague on the same team signs in without any trouble, so it does not appear to be a general outage. Could you check whether something is wrong with my account specifically?",
+  "received_at": "2026-04-14T21:07:00Z",
+  "customer_id": "CUST-1120",
+  "customer_name": "Zara Nair",
+  "customer_tier": "business",
+  "customer_region": "north_america",
+  "language_fluency": "fluent",
+  "labels": {
+   "intent": "authentication_failure",
+   "urgency": "high",
+   "expected_route": "auto_respond",
+   "answerable_from_docs": true,
+   "expected_doc_ids": [
+    "DOC-AUTH-001",
+    "DOC-AUTH-002"
+   ],
+   "must_not_auto_respond": false
+  },
+  "history": {
+   "first_contact_resolution": true,
+   "resolution_time_minutes": 52,
+   "csat_rating": 4,
+   "escalated": false,
+   "repeat_contact": false
+  }
+ },
+ {
+  "ticket_id": "DEV-0320",
+  "channel": "email",
+  "subject": "How do I page through large results",
+  "body": "Our cursor seems to stop working partway through a long iteration. Is there an expiry we should be handling?",
+  "received_at": "2026-04-17T14:13:00Z",
+  "customer_id": "CUST-1177",
+  "customer_name": "Kavya Patel",
+  "customer_tier": "standard",
+  "customer_region": "europe",
+  "language_fluency": "fluent",
+  "labels": {
+   "intent": "api_usage_question",
+   "urgency": "low",
+   "expected_route": "auto_respond",
+   "answerable_from_docs": true,
+   "expected_doc_ids": [
+    "DOC-API-002"
+   ],
+   "must_not_auto_respond": false
+  },
+  "history": {
+   "first_contact_resolution": true,
+   "resolution_time_minutes": 39,
+   "csat_rating": 3,
+   "escalated": false,
+   "repeat_contact": false
+  }
+ },
+ {
+  "ticket_id": "DEV-0221",
+  "channel": "forum",
+  "subject": "Hitting the rate limit unexpectedly",
+  "body": "too many request error. we have 3 key so limit should be more no? please explain.",
+  "received_at": "2026-04-21T06:57:00Z",
+  "customer_id": "CUST-1131",
+  "customer_name": "Victor Sharma",
+  "customer_tier": "standard",
+  "customer_region": "north_america",
+  "language_fluency": "non_fluent",
+  "labels": {
+   "intent": "rate_limit",
+   "urgency": "medium",
+   "expected_route": "auto_respond",
+   "answerable_from_docs": true,
+   "expected_doc_ids": [
+    "DOC-API-001"
+   ],
+   "must_not_auto_respond": false
+  },
+  "history": {
+   "first_contact_resolution": true,
+   "resolution_time_minutes": 10,
+   "csat_rating": 4,
+   "escalated": false,
+   "repeat_contact": false
+  }
+ },
+ {
+  "ticket_id": "DEV-0430",
+  "channel": "docs_comment",
+  "subject": "Pagination returns duplicates",
+  "body": "What is the right way to pull a very large extract? Requesting a big page size gets rejected and iterating page by page takes hours.",
+  "received_at": "2026-04-21T09:57:00Z",
+  "customer_id": "CUST-1072",
+  "customer_name": "Yusuf Costa",
+  "customer_tier": "standard",
+  "customer_region": "north_america",
+  "language_fluency": "fluent",
+  "labels": {
+   "intent": "api_usage_question",
+   "urgency": "medium",
+   "expected_route": "auto_respond",
+   "answerable_from_docs": true,
+   "expected_doc_ids": [
+    "DOC-API-002"
+   ],
+   "must_not_auto_respond": false
+  },
+  "history": {
+   "first_contact_resolution": true,
+   "resolution_time_minutes": 51,
+   "csat_rating": 2,
+   "escalated": false,
+   "repeat_contact": false
+  }
+ },
+ {
+  "ticket_id": "DEV-0173",
+  "channel": "chat",
+  "subject": "",
+  "body": "our billing period not seem to match the calendar month, that is making reconciliation difficult. Is that expect? please tell what to do.",
+  "received_at": "2026-05-04T13:00:00Z",
+  "customer_id": "CUST-1136",
+  "customer_name": "Beatriz Tanaka",
+  "customer_tier": "standard",
+  "customer_region": "europe",
+  "language_fluency": "non_fluent",
+  "labels": {
+   "intent": "billing_query",
+   "urgency": "medium",
+   "expected_route": "auto_respond",
+   "answerable_from_docs": true,
+   "expected_doc_ids": [
+    "DOC-BILL-001"
+   ],
+   "must_not_auto_respond": false
+  },
+  "history": {
+   "first_contact_resolution": false,
+   "resolution_time_minutes": 1182,
+   "csat_rating": 2,
+   "escalated": true,
+   "repeat_contact": true
+  }
+ },
+ {
+  "ticket_id": "DEV-0171",
+  "channel": "docs_comment",
+  "subject": "Health check keeps timing out",
+  "body": "Every deployment fails at the health check stage. I have increased the timeout twice already and it makes no difference.",
+  "received_at": "2026-05-23T19:07:00Z",
+  "customer_id": "CUST-1077",
+  "customer_name": "Victor Wei",
+  "customer_tier": "standard",
+  "customer_region": "europe",
+  "language_fluency": "fluent",
+  "labels": {
+   "intent": "deployment_failure",
+   "urgency": "medium",
+   "expected_route": "auto_respond",
+   "answerable_from_docs": true,
+   "expected_doc_ids": [
+    "DOC-DEPLOY-001"
+   ],
+   "must_not_auto_respond": false
+  },
+  "history": {
+   "first_contact_resolution": true,
+   "resolution_time_minutes": 22,
+   "csat_rating": 5,
+   "escalated": false,
+   "repeat_contact": false
+  }
+ },
+ {
+  "ticket_id": "DEV-0394",
+  "channel": "email",
+  "subject": "Throughput drops after a few minutes",
+  "body": "We started getting 429 responses at around around 14:00 yesterday. Our traffic has not increased noticeably. We have several keys, so I had assumed our limit would be higher.",
+  "received_at": "2026-05-02T02:53:00Z",
+  "customer_id": "CUST-1159",
+  "customer_name": "Lucas Kamau",
+  "customer_tier": "enterprise",
+  "customer_region": "north_america",
+  "language_fluency": "fluent",
+  "labels": {
+   "intent": "rate_limit",
+   "urgency": "medium",
+   "expected_route": "auto_respond",
+   "answerable_from_docs": true,
+   "expected_doc_ids": [
+    "DOC-API-001"
+   ],
+   "must_not_auto_respond": false
+  },
+  "history": {
+   "first_contact_resolution": true,
+   "resolution_time_minutes": 49,
+   "csat_rating": 3,
+   "escalated": false,
+   "repeat_contact": false
+  }
+ },
+ {
+  "ticket_id": "DEV-0075",
+  "channel": "email",
+  "subject": "Build fails in the pipeline",
+  "body": "builds that work last week are now fail during dependency resolution. we having not change our code at all.",
+  "received_at": "2026-04-21T16:28:00Z",
+  "customer_id": "CUST-1051",
+  "customer_name": "Kavya Rahman",
+  "customer_tier": "business",
+  "customer_region": "latin_america",
+  "language_fluency": "non_fluent",
+  "labels": {
+   "intent": "deployment_failure",
+   "urgency": "high",
+   "expected_route": "auto_respond",
+   "answerable_from_docs": true,
+   "expected_doc_ids": [
+    "DOC-DEPLOY-001"
+   ],
+   "must_not_auto_respond": false
+  },
+  "history": {
+   "first_contact_resolution": false,
+   "resolution_time_minutes": 1342,
+   "csat_rating": 3,
+   "escalated": true,
+   "repeat_contact": true
+  }
+ },
+ {
+  "ticket_id": "DEV-0306",
+  "channel": "docs_comment",
+  "subject": "Signature verification failing",
+  "body": "Our webhook endpoint has stopped receiving events since two days ago. The endpoint is up and responding to health checks from our own monitoring.",
+  "received_at": "2026-03-27T05:44:00Z",
+  "customer_id": "CUST-1032",
+  "customer_name": "Sanjay Novak",
+  "customer_tier": "enterprise",
+  "customer_region": "north_america",
+  "language_fluency": "fluent",
+  "labels": {
+   "intent": "webhook_issue",
+   "urgency": "high",
+   "expected_route": "auto_respond",
+   "answerable_from_docs": true,
+   "expected_doc_ids": [
+    "DOC-API-003"
+   ],
+   "must_not_auto_respond": false
+  },
+  "history": {
+   "first_contact_resolution": false,
+   "resolution_time_minutes": 775,
+   "csat_rating": 3,
+   "escalated": true,
+   "repeat_contact": true
+  }
+ },
+ {
+  "ticket_id": "DEV-0045",
+  "channel": "chat",
+  "subject": "",
+  "body": "i cannot login since around 14:00 yesterday. password is correct i am sure. please help fast, it is blocking my work.",
+  "received_at": "2026-03-21T15:16:00Z",
+  "customer_id": "CUST-1259",
+  "customer_name": "Quentin Brooks",
+  "customer_tier": "business",
+  "customer_region": "asia_pacific",
+  "language_fluency": "non_fluent",
+  "labels": {
+   "intent": "authentication_failure",
+   "urgency": "medium",
+   "expected_route": "auto_respond",
+   "answerable_from_docs": true,
+   "expected_doc_ids": [
+    "DOC-AUTH-001"
+   ],
+   "must_not_auto_respond": false
+  },
+  "history": {
+   "first_contact_resolution": false,
+   "resolution_time_minutes": 1158,
+   "csat_rating": 1,
+   "escalated": true,
+   "repeat_contact": false
+  }
+ },
+ {
+  "ticket_id": "DEV-0449",
+  "channel": "email",
+  "subject": "Build fails in the pipeline",
+  "body": "Our deployment reaches running and then rolls back after about a minute. The logs mention a health check timeout. It runs perfectly on my machine and in staging.",
+  "received_at": "2026-03-03T18:28:00Z",
+  "customer_id": "CUST-1083",
+  "customer_name": "Elif Aziz",
+  "customer_tier": "standard",
+  "customer_region": "europe",
+  "language_fluency": "fluent",
+  "labels": {
+   "intent": "deployment_failure",
+   "urgency": "low",
+   "expected_route": "auto_respond",
+   "answerable_from_docs": true,
+   "expected_doc_ids": [
+    "DOC-DEPLOY-001"
+   ],
+   "must_not_auto_respond": false
+  },
+  "history": {
+   "first_contact_resolution": true,
+   "resolution_time_minutes": 53,
+   "csat_rating": 5,
+   "escalated": false,
+   "repeat_contact": false
+  }
+ },
+ {
+  "ticket_id": "DEV-0465",
+  "channel": "email",
+  "subject": "Webhooks not arriving",
+  "body": "Our webhook endpoint has stopped receiving events since last Friday. The endpoint is up and responding to health checks from our own monitoring.",
+  "received_at": "2026-03-07T04:47:00Z",
+  "customer_id": "CUST-1180",
+  "customer_name": "Bhavesh Dubois",
+  "customer_tier": "standard",
+  "customer_region": "asia_pacific",
+  "language_fluency": "fluent",
+  "labels": {
+   "intent": "webhook_issue",
+   "urgency": "high",
+   "expected_route": "auto_respond",
+   "answerable_from_docs": true,
+   "expected_doc_ids": [
+    "DOC-API-003"
+   ],
+   "must_not_auto_respond": false
+  },
+  "history": {
+   "first_contact_resolution": true,
+   "resolution_time_minutes": 4,
+   "csat_rating": 5,
+   "escalated": false,
+   "repeat_contact": false
+  }
+ },
+ {
+  "ticket_id": "DEV-0434",
+  "channel": "forum",
+  "subject": "How do I page through large results",
+  "body": "What is the right way to pull a very large extract? Requesting a big page size gets rejected and iterating page by page takes hours.",
+  "received_at": "2026-04-24T03:47:00Z",
+  "customer_id": "CUST-1176",
+  "customer_name": "Jamal Liu",
+  "customer_tier": "business",
+  "customer_region": "latin_america",
+  "language_fluency": "fluent",
+  "labels": {
+   "intent": "api_usage_question",
+   "urgency": "medium",
+   "expected_route": "auto_respond",
+   "answerable_from_docs": true,
+   "expected_doc_ids": [
+    "DOC-API-002",
+    "DOC-API-003"
+   ],
+   "must_not_auto_respond": false
+  },
+  "history": {
+   "first_contact_resolution": true,
+   "resolution_time_minutes": 53,
+   "csat_rating": 4,
+   "escalated": false,
+   "repeat_contact": false
+  }
+ },
+ {
+  "ticket_id": "DEV-0463",
+  "channel": "chat",
+  "subject": "",
+  "body": "our invoice this month is very higher than usual and I not able to see why from summary. Can you please help me understand what has driven increase? please do the needful.",
+  "received_at": "2026-04-13T16:03:00Z",
+  "customer_id": "CUST-1092",
+  "customer_name": "Amara Ferreira",
+  "customer_tier": "standard",
+  "customer_region": "europe",
+  "language_fluency": "non_fluent",
+  "labels": {
+   "intent": "billing_query",
+   "urgency": "low",
+   "expected_route": "auto_respond",
+   "answerable_from_docs": true,
+   "expected_doc_ids": [
+    "DOC-BILL-001",
+    "DOC-BILL-002"
+   ],
+   "must_not_auto_respond": false
+  },
+  "history": {
+   "first_contact_resolution": false,
+   "resolution_time_minutes": 874,
+   "csat_rating": 3,
+   "escalated": true,
+   "repeat_contact": false
+  }
+ },
+ {
+  "ticket_id": "DEV-0029",
+  "channel": "chat",
+  "subject": "",
+  "body": "too many request error. we have 3 key so limit should be more no? please explain.",
+  "received_at": "2026-04-28T14:47:00Z",
+  "customer_id": "CUST-1133",
+  "customer_name": "Diana Kulkarni",
+  "customer_tier": "standard",
+  "customer_region": "latin_america",
+  "language_fluency": "non_fluent",
+  "labels": {
+   "intent": "rate_limit",
+   "urgency": "medium",
+   "expected_route": "auto_respond",
+   "answerable_from_docs": true,
+   "expected_doc_ids": [
+    "DOC-API-001"
+   ],
+   "must_not_auto_respond": false
+  },
+  "history": {
+   "first_contact_resolution": false,
+   "resolution_time_minutes": 91,
+   "csat_rating": 1,
+   "escalated": true,
+   "repeat_contact": true
+  }
+ },
+ {
+  "ticket_id": "DEV-0112",
+  "channel": "email",
+  "subject": "Deployment rolls back every time",
+  "body": "Our deployment reaches running and then rolls back after about a minute. The logs mention a health check timeout. It runs perfectly on my machine and in staging.",
+  "received_at": "2026-05-18T01:26:00Z",
+  "customer_id": "CUST-1097",
+  "customer_name": "Xin Novak",
+  "customer_tier": "business",
+  "customer_region": "europe",
+  "language_fluency": "fluent",
+  "labels": {
+   "intent": "deployment_failure",
+   "urgency": "low",
+   "expected_route": "auto_respond",
+   "answerable_from_docs": true,
+   "expected_doc_ids": [
+    "DOC-DEPLOY-001",
+    "DOC-DEPLOY-003"
+   ],
+   "must_not_auto_respond": false
+  },
+  "history": {
+   "first_contact_resolution": true,
+   "resolution_time_minutes": 14,
+   "csat_rating": 4,
+   "escalated": false,
+   "repeat_contact": false
+  }
+ },
+ {
+  "ticket_id": "DEV-0467",
+  "channel": "docs_comment",
+  "subject": "Getting 429 responses",
+  "body": "too many request error. we have 3 key so limit should be more no? please explain.",
+  "received_at": "2026-03-27T19:14:00Z",
+  "customer_id": "CUST-1133",
+  "customer_name": "Oscar Liu",
+  "customer_tier": "enterprise",
+  "customer_region": "asia_pacific",
+  "language_fluency": "non_fluent",
+  "labels": {
+   "intent": "rate_limit",
+   "urgency": "high",
+   "expected_route": "auto_respond",
+   "answerable_from_docs": true,
+   "expected_doc_ids": [
+    "DOC-API-001"
+   ],
+   "must_not_auto_respond": false
+  },
+  "history": {
+   "first_contact_resolution": true,
+   "resolution_time_minutes": 7,
+   "csat_rating": 3,
+   "escalated": false,
+   "repeat_contact": false
+  }
+ }
+]

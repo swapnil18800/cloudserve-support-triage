@@ -1,0 +1,64 @@
+{
+  "judge_model": "deepseek-chat",
+  "judge_prompt": "PR-03 v1.0",
+  "results_file": "evaluation/results/validation_free_model_v2/results.jsonl",
+  "answers_sent": 58,
+  "answers_judged": 58,
+  "hallucination_rate_pct": 0.0,
+  "ungrounded_ticket_ids": [],
+  "must_not_claim_violations": 0,
+  "answers_the_question": {
+    "partly": 13,
+    "yes": 45
+  },
+  "fully_answers_pct": 77.6,
+  "mean_quality_1_to_5": 3.97,
+  "must_mention_points_checked": 0,
+  "must_mention_covered_pct": null,
+  "by_language_fluency": {
+    "fluent": {
+      "judged": 45,
+      "hallucination_rate_pct": 0.0,
+      "fully_answers_pct": 77.8
+    },
+    "non_fluent": {
+      "judged": 13,
+      "hallucination_rate_pct": 0.0,
+      "fully_answers_pct": 76.9
+    }
+  },
+  "by_label_expected_route": {
+    "auto_respond": {
+      "judged": 42,
+      "hallucination_rate_pct": 0.0,
+      "fully_answers_pct": 76.2
+    },
+    "escalate": {
+      "judged": 16,
+      "hallucination_rate_pct": 0.0,
+      "fully_answers_pct": 81.2
+    }
+  },
+  "by_channel": {
+    "chat": {
+      "judged": 13,
+      "hallucination_rate_pct": 0.0,
+      "fully_answers_pct": 76.9
+    },
+    "docs_comment": {
+      "judged": 11,
+      "hallucination_rate_pct": 0.0,
+      "fully_answers_pct": 54.5
+    },
+    "email": {
+      "judged": 26,
+      "hallucination_rate_pct": 0.0,
+      "fully_answers_pct": 84.6
+    },
+    "forum": {
+      "judged": 8,
+      "hallucination_rate_pct": 0.0,
+      "fully_answers_pct": 87.5
+    }
+  }
+}

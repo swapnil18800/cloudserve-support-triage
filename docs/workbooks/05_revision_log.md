@@ -10,7 +10,7 @@ Recording what the requirements got wrong and why.
 | Date of revision | 22 Nov 2026 |
 | Who carried out the revision | Swapnil Padhi |
 | Who reviewed and agreed it | — (individual project; no one else reviewed it) |
-| Number of requirements changed | 6 (FR-02, FR-03, FR-05, FR-07, NFR-07, success measure for first contact resolution) |
+| Number of requirements changed | 7 (FR-02, FR-03, FR-05, FR-07, FR-11, NFR-07, success measure for first contact resolution) |
 | Number of requirements added | 0 |
 | Number of requirements removed | 0 (urgency was removed from routing, not from the system) |
 
@@ -24,6 +24,7 @@ Recording what the requirements got wrong and why.
 | NFR-07 Cost / model | Free tier; default model `meta-llama/llama-3.1-8b-instruct` via OpenRouter (as in the setup guide) | Free tier; default model `nvidia/nemotron-3.5-super-vl:free`, reply limit 1500 tokens | `llama-3.1-8b-instruct` is not a free model on OpenRouter. The free Gemma 4 models returned 429 on every call. Nemotron's replies were cut off at 700 tokens and failed to parse; at 1500 they parsed on every trial ticket | — |
 | FR-07 Guardrails (grounding) | Block any sentence where fewer than half its meaningful words appear in the passages it cites | Same threshold, with connective words ("whether", "since", "another", "because", "common", "cause", "likely") no longer counted as meaningful | A correct SSO answer (VAL-0070) was blocked: "Check whether just-in-time provisioning is disabled on the connection, since that is another common cause" scored 44% support because its connective words were counted against it | — |
 | Success measure: first contact resolution | First contact resolution = tickets answered automatically ÷ tickets processed | Reported twice: the headline figure, and a conservative figure counting only answers the labels agree should have been sent | Routing agreement with the labels is capped near 80% (79.6% even with perfect intent classification): 102 tickets in answerable intents are labelled escalate while identically worded tickets are labelled answer. Nothing in the ticket distinguishes them, so the headline figure overstates what the client can rely on | — |
+| FR-11 Provider failure | Timeouts, rate limits and connection errors are retried with backoff, then the ticket escalates | Empty replies are treated the same way: retried, counted, never cached, then escalated | While building the answer-quality judge on 22 Nov, nearly half of the free model's judge replies came back blank. Checking the cache found 54 empty replies from the free model across runs, all cached, so reruns replayed them and some tickets were escalated as format errors. Fixed in `src/generate.py`, tested by `test_empty_provider_reply_is_retried_not_cached`; the validation run was repeated (72.5% answered instead of 70.0%) | — (individual project) |
 
 ## 3. Assumptions that turned out to be wrong
 

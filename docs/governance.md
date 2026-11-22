@@ -214,18 +214,20 @@ This procedure is written for someone who has never seen the system and is readi
 
 ---
 
-*The free-tier model run.* A second validation run used the free OpenRouter model `nvidia/nemotron-3.5-super-vl:free` on 22 November (`evaluation/results/validation_free_model/metrics.md`). The tables above are from the `deepseek-chat` run. Two differences on the free model matter for fairness, because they are not explained by label noise.
+*The free-tier model run.* A second validation run used the free OpenRouter model `nvidia/nemotron-3.5-super-vl:free` on 22 November, repeated after the fix for empty provider replies (`evaluation/results/validation_free_model_v2/metrics.md`). The tables above are from the `deepseek-chat` run. Two differences on the free model matter for fairness, because they are not explained by label noise.
 
 | Group | Tickets | Answered when the label says answer (free model) | Same measure, `deepseek-chat` | Retrieval hit (both runs) |
 |---|---|---|---|---|
-| Fluent | 61 | 85.0% | 95.0% | 93.2% |
+| Fluent | 61 | 90.0% | 95.0% | 93.2% |
 | Non-fluent | 19 | 75.0% | 100.0% | 100.0% |
-| Chat | 22 | 69.2% | 84.6% | 84.6% |
+| Chat | 22 | 76.9% | 84.6% | 84.6% |
 | Forum | 11 | 100.0% | 100.0% | 100.0% |
-| Email | 31 | 85.7% | 100.0% | 95.5% |
+| Email | 31 | 90.5% | 100.0% | 95.5% |
 
 *Table G-F. Answer coverage by group on the two models, 80 validation tickets.*
 
-First, retrieval is not the problem for non-fluent tickets: it found the labelled article for all of them on both runs. The drop from 100% to 75% on the free model comes after retrieval, where the free model more often said it could not answer or failed the reply format. Those tickets were escalated, not answered wrongly, so the harm is slower service rather than wrong answers. Only eight non-fluent tickets are in that measure and the gap is two tickets (VAL-0078, a format failure, and VAL-0079, where the model said the passages did not answer it), so each ticket moves the figure by 12.5 points. It is a signal to watch rather than a settled finding.
+First, retrieval is not the problem for non-fluent tickets: it found the labelled article for all of them on both runs. The drop from 100% to 75% on the free model comes after retrieval, where the free model said it could not answer one ticket and returned three empty replies for another. Those tickets were escalated, not answered wrongly, so the harm is slower service rather than wrong answers. Only eight non-fluent tickets are in that measure and the gap is two tickets (VAL-0078, escalated after three empty replies from the provider, and VAL-0079, where the model said the passages did not answer it), so each ticket moves the figure by 12.5 points. It is a signal to watch rather than a settled finding.
 
-Second, chat is the worst-served channel on both models. Chat tickets have no subject and are short, retrieval finds the labelled article less often (84.6%), and on the free model only 9 of the 13 chat tickets that should be answered were answered (one blocked by the grounding check, one with no passage above the threshold, one the model declined, one format failure). Chat customers are the ones who expect an answer within minutes. The fix to try first is to give chat retrieval more to work with, for example by appending the classifier's predicted intent label to the search query, and to measure the gap again. Until then the gap is reported, not hidden.
+Second, chat is the worst-served channel on both models. Chat tickets have no subject and are short, retrieval finds the labelled article less often (84.6%), and on the free model only 10 of the 13 chat tickets that should be answered were answered (one blocked by the grounding check, one with no passage above the threshold, one the model declined). Chat customers are the ones who expect an answer within minutes. The fix to try first is to give chat retrieval more to work with, for example by appending the classifier's predicted intent label to the search query, and to measure the gap again. Until then the gap is reported, not hidden.
+
+*Answer quality.* An independent model (`deepseek-chat`, used only for evaluation) graded all 58 answers the free-model run sent, with prompt PR-03. It found no unsupported sentence and no forbidden claim, and judged 77.6% to answer the customer's question fully and the rest partly; non-fluent answers were judged as complete as fluent ones (76.9% against 77.8%). Details are in `evaluation/results/judge_validation/judge_report.md` and Section 7.7 of the report. This supports R-01's controls but does not replace the human review listed as a condition for deployment.

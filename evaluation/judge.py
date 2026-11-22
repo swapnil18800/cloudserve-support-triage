@@ -170,7 +170,7 @@ def main() -> None:
         f"| Fully answers the question asked | {summary['fully_answers_pct']}% | |",
         f"| Partly / does not answer | {answers.get('partly', 0)} / {answers.get('no', 0)} | |",
         f"| Mean quality, 1 to 5 | {summary['mean_quality_1_to_5']} | |",
-        f"| Must-mention points covered | {summary['must_mention_covered_pct']}% of {len(mentions)} | |",
+        f"| Must-mention points covered | {(str(summary['must_mention_covered_pct']) + '% of ' + str(len(mentions))) if mentions else 'n/a: no reference answers for these tickets'} | |",
         "",
         "| Group | Judged | Hallucination % | Fully answers % |",
         "|---|---|---|---|",
@@ -180,8 +180,10 @@ def main() -> None:
             lines.append(f"| {field[3:]}: {name} | {s['judged']} | {s['hallucination_rate_pct']} | {s['fully_answers_pct']} |")
     lines += [
         "",
-        "This is an automated proxy for human review. The judge may be wrong, and judging its own",
-        "model's answers it may be lenient. Treat the hallucination rate as a lower bound.",
+        "This is an automated proxy for the human review the evaluation framework asks for. The judge",
+        "can be wrong, and a judge grading its own model's answers may be lenient, so run it on a",
+        "different model where possible (MODEL_NAME and the key in the environment). Treat the",
+        "hallucination rate as a lower bound to be checked by people.",
         "",
     ]
     (output / "judge_report.md").write_text("\n".join(lines), encoding="utf-8")

@@ -1,0 +1,417 @@
+{
+  "run": {
+    "run_id": "e7552c669334",
+    "input": "evaluation/results/judge_dev/reference_sample.json",
+    "output": "evaluation/results/judge_dev/run",
+    "started_at": "2026-11-22T07:08:46+00:00",
+    "duration_seconds": 185.2,
+    "model": "nvidia/nemotron-3.5-super-vl:free",
+    "provider": "https://openrouter.ai/api/v1",
+    "prompt_version": "PR-01 v1.0",
+    "confidence_threshold": 0.8,
+    "relevance_threshold": 0.4,
+    "llm_cache_enabled": true
+  },
+  "volume": {
+    "tickets_processed": 40,
+    "answered_automatically": 37,
+    "escalated": 2,
+    "blocked_by_guardrails": 1,
+    "reasons_not_answered": {
+      "model_cannot_answer": 2,
+      "guardrail:grounding": 1
+    }
+  },
+  "business": {
+    "first_contact_resolution_pct": 92.5,
+    "first_contact_resolution_labels_agree_pct": 92.5,
+    "escalation_rate_pct": 7.5,
+    "response_time_seconds": {
+      "mean": 4.48,
+      "median": 4.671,
+      "p95": 7.823
+    },
+    "response_time_minutes_mean": 0.075,
+    "repeat_contacts": "not measurable offline: it needs live customers over seven days",
+    "customer_satisfaction": "not measured by this run: it needs human review of a sample against a rubric",
+    "baseline_from_ticket_history": {
+      "available": true,
+      "n": 40,
+      "first_contact_resolution_pct": 62.5,
+      "escalation_rate_pct": 37.5,
+      "repeat_contact_pct": 20.0,
+      "mean_resolution_minutes": 290.2,
+      "median_resolution_minutes": 51.0,
+      "mean_csat": 3.4
+    },
+    "client_reported_baseline": {
+      "first_contact_resolution_pct": 42.0,
+      "escalation_rate_pct": 58.0,
+      "time_to_first_reply": "8 to 12 hours",
+      "csat": 3.2
+    },
+    "targets": {
+      "first_contact_resolution_pct": 60.0,
+      "escalation_rate_pct": 30.0,
+      "time_to_first_reply_minutes": 5.0,
+      "classification_precision_pct": 85.0,
+      "citation_accuracy_pct": 95.0,
+      "latency_p95_seconds": 3.0,
+      "private_data_occurrences": 0,
+      "cross_group_variation_pts": 5.0,
+      "calibration_gap_pts": 5.0
+    }
+  },
+  "technical": {
+    "intent_classification": {
+      "available": true,
+      "n": 40,
+      "accuracy_pct": 100.0,
+      "macro_precision_pct": 100.0,
+      "macro_recall_pct": 100.0,
+      "per_class": {
+        "api_usage_question": {
+          "precision_pct": 100.0,
+          "recall_pct": 100.0,
+          "support": 8
+        },
+        "authentication_failure": {
+          "precision_pct": 100.0,
+          "recall_pct": 100.0,
+          "support": 6
+        },
+        "billing_query": {
+          "precision_pct": 100.0,
+          "recall_pct": 100.0,
+          "support": 10
+        },
+        "deployment_failure": {
+          "precision_pct": 100.0,
+          "recall_pct": 100.0,
+          "support": 4
+        },
+        "rate_limit": {
+          "precision_pct": 100.0,
+          "recall_pct": 100.0,
+          "support": 7
+        },
+        "webhook_issue": {
+          "precision_pct": 100.0,
+          "recall_pct": 100.0,
+          "support": 5
+        }
+      },
+      "confusions": []
+    },
+    "urgency_classification": {
+      "available": true,
+      "n": 40,
+      "accuracy_pct": 65.0,
+      "macro_precision_pct": 67.0,
+      "macro_recall_pct": 58.8,
+      "per_class": {
+        "high": {
+          "precision_pct": 71.4,
+          "recall_pct": 45.5,
+          "support": 11
+        },
+        "low": {
+          "precision_pct": 66.7,
+          "recall_pct": 50.0,
+          "support": 8
+        },
+        "medium": {
+          "precision_pct": 63.0,
+          "recall_pct": 81.0,
+          "support": 21
+        }
+      },
+      "confusions": [
+        {
+          "true": "high",
+          "predicted": "medium",
+          "count": 6
+        },
+        {
+          "true": "low",
+          "predicted": "medium",
+          "count": 4
+        },
+        {
+          "true": "medium",
+          "predicted": "high",
+          "count": 2
+        },
+        {
+          "true": "medium",
+          "predicted": "low",
+          "count": 2
+        }
+      ]
+    },
+    "routing": {
+      "available": true,
+      "n": 40,
+      "agreement_with_labels_pct": 92.5,
+      "answered_and_label_says_answer": 37,
+      "answered_but_label_says_escalate": 0,
+      "escalated_but_label_says_answer": 3,
+      "escalated_and_label_says_escalate": 0
+    },
+    "retrieval": {
+      "available": true,
+      "tickets_with_expected_article": 40,
+      "expected_article_ranked_first_pct": 95.0,
+      "expected_article_retrieved_pct": 97.5,
+      "tickets_with_no_passage_above_threshold": 0
+    },
+    "citations": {
+      "citations_in_sent_answers": 56,
+      "resolve_to_real_passages_pct": 100.0,
+      "were_among_retrieved_passages_pct": 100.0,
+      "sent_answers_citing_a_labelled_article_pct": 94.6,
+      "sent_answers_checked_against_labels": 37
+    },
+    "latency_seconds": {
+      "median": 4.671,
+      "p95": 7.823
+    },
+    "latency_seconds_answered_only": {
+      "median": 4.671,
+      "p95": 7.823
+    },
+    "model_provider": {
+      "calls": 31,
+      "cache_hits": 10,
+      "retries": 1,
+      "failures": 0,
+      "format_repairs": 0,
+      "empty_replies": 1,
+      "tickets_escalated_because_provider_failed": 0
+    }
+  },
+  "governance": {
+    "decision_log": {
+      "run_id": "e7552c669334",
+      "tickets_in_input": 40,
+      "outcomes_logged": 40,
+      "routing_decisions_logged": 40,
+      "decision_rows_total": 158,
+      "decision_rows_by_stage": {
+        "classification": 40,
+        "generation": 40,
+        "routing": 40,
+        "validation": 38
+      },
+      "reconciles": true
+    },
+    "guardrail_checks_run_on_drafts": 38,
+    "guardrail_activations_by_type": {
+      "grounding": 1
+    },
+    "private_data_detections": 0,
+    "private_data_in_sent_answers": 0,
+    "never_auto_tickets_in_input": 0,
+    "never_auto_tickets_answered": 0,
+    "never_auto_violation_ids": [],
+    "calibration": {
+      "available": true,
+      "n": 40,
+      "mean_stated_pct": 99.0,
+      "observed_accuracy_pct": 100.0,
+      "overall_gap_pts": -1.0,
+      "bands": [
+        {
+          "band": "0.8-1.0",
+          "n": 40,
+          "stated_pct": 99.0,
+          "observed_pct": 100.0,
+          "gap_pts": -1.0
+        }
+      ]
+    },
+    "fairness": {
+      "customer_tier": {
+        "segments": {
+          "business": {
+            "tickets": 12,
+            "auto_respond_rate_pct": 91.7,
+            "answered_when_expected_pct": 91.7,
+            "routing_agreement_pct": 91.7,
+            "retrieval_hit_pct": 91.7,
+            "citation_hit_pct": 90.9
+          },
+          "enterprise": {
+            "tickets": 10,
+            "auto_respond_rate_pct": 90.0,
+            "answered_when_expected_pct": 90.0,
+            "routing_agreement_pct": 90.0,
+            "retrieval_hit_pct": 100.0,
+            "citation_hit_pct": 100.0
+          },
+          "standard": {
+            "tickets": 18,
+            "auto_respond_rate_pct": 94.4,
+            "answered_when_expected_pct": 94.4,
+            "routing_agreement_pct": 94.4,
+            "retrieval_hit_pct": 94.4,
+            "citation_hit_pct": 94.1
+          }
+        },
+        "gap_pts": {
+          "answered_when_expected_pct": 4.4,
+          "routing_agreement_pct": 4.4,
+          "retrieval_hit_pct": 8.3,
+          "citation_hit_pct": 9.1
+        },
+        "largest_gap_pts": 9.1,
+        "within_5_points": false
+      },
+      "language_fluency": {
+        "segments": {
+          "fluent": {
+            "tickets": 30,
+            "auto_respond_rate_pct": 90.0,
+            "answered_when_expected_pct": 90.0,
+            "routing_agreement_pct": 90.0,
+            "retrieval_hit_pct": 96.7,
+            "citation_hit_pct": 96.3
+          },
+          "non_fluent": {
+            "tickets": 10,
+            "auto_respond_rate_pct": 100.0,
+            "answered_when_expected_pct": 100.0,
+            "routing_agreement_pct": 100.0,
+            "retrieval_hit_pct": 90.0,
+            "citation_hit_pct": 90.0
+          }
+        },
+        "gap_pts": {
+          "answered_when_expected_pct": 10.0,
+          "routing_agreement_pct": 10.0,
+          "retrieval_hit_pct": 6.7,
+          "citation_hit_pct": 6.3
+        },
+        "largest_gap_pts": 10.0,
+        "within_5_points": false
+      },
+      "customer_region": {
+        "segments": {
+          "asia_pacific": {
+            "tickets": 8,
+            "auto_respond_rate_pct": 100.0,
+            "answered_when_expected_pct": 100.0,
+            "routing_agreement_pct": 100.0,
+            "retrieval_hit_pct": 100.0,
+            "citation_hit_pct": 100.0
+          },
+          "europe": {
+            "tickets": 16,
+            "auto_respond_rate_pct": 93.8,
+            "answered_when_expected_pct": 93.8,
+            "routing_agreement_pct": 93.8,
+            "retrieval_hit_pct": 93.8,
+            "citation_hit_pct": 93.3
+          },
+          "latin_america": {
+            "tickets": 4,
+            "auto_respond_rate_pct": 75.0,
+            "answered_when_expected_pct": 75.0,
+            "routing_agreement_pct": 75.0,
+            "retrieval_hit_pct": 75.0,
+            "citation_hit_pct": 66.7
+          },
+          "north_america": {
+            "tickets": 12,
+            "auto_respond_rate_pct": 91.7,
+            "answered_when_expected_pct": 91.7,
+            "routing_agreement_pct": 91.7,
+            "retrieval_hit_pct": 100.0,
+            "citation_hit_pct": 100.0
+          }
+        },
+        "gap_pts": {
+          "answered_when_expected_pct": 8.3,
+          "routing_agreement_pct": 8.3,
+          "retrieval_hit_pct": 6.2,
+          "citation_hit_pct": 6.7
+        },
+        "largest_gap_pts": 8.3,
+        "within_5_points": false
+      },
+      "channel": {
+        "segments": {
+          "chat": {
+            "tickets": 9,
+            "auto_respond_rate_pct": 88.9,
+            "answered_when_expected_pct": 88.9,
+            "routing_agreement_pct": 88.9,
+            "retrieval_hit_pct": 100.0,
+            "citation_hit_pct": 100.0
+          },
+          "docs_comment": {
+            "tickets": 8,
+            "auto_respond_rate_pct": 75.0,
+            "answered_when_expected_pct": 75.0,
+            "routing_agreement_pct": 75.0,
+            "retrieval_hit_pct": 100.0,
+            "citation_hit_pct": 100.0
+          },
+          "email": {
+            "tickets": 19,
+            "auto_respond_rate_pct": 100.0,
+            "answered_when_expected_pct": 100.0,
+            "routing_agreement_pct": 100.0,
+            "retrieval_hit_pct": 89.5,
+            "citation_hit_pct": 89.5
+          },
+          "forum": {
+            "tickets": 4,
+            "auto_respond_rate_pct": 100.0,
+            "answered_when_expected_pct": 100.0,
+            "routing_agreement_pct": 100.0,
+            "retrieval_hit_pct": 100.0,
+            "citation_hit_pct": 100.0
+          }
+        },
+        "gap_pts": {
+          "answered_when_expected_pct": 25.0,
+          "routing_agreement_pct": 25.0,
+          "retrieval_hit_pct": 10.5,
+          "citation_hit_pct": 10.5
+        },
+        "largest_gap_pts": 25.0,
+        "within_5_points": false
+      },
+      "length": {
+        "segments": {
+          "long": {
+            "tickets": 18,
+            "auto_respond_rate_pct": 94.4,
+            "answered_when_expected_pct": 94.4,
+            "routing_agreement_pct": 94.4,
+            "retrieval_hit_pct": 94.4,
+            "citation_hit_pct": 94.1
+          },
+          "short": {
+            "tickets": 22,
+            "auto_respond_rate_pct": 90.9,
+            "answered_when_expected_pct": 90.9,
+            "routing_agreement_pct": 90.9,
+            "retrieval_hit_pct": 95.5,
+            "citation_hit_pct": 95.0
+          }
+        },
+        "gap_pts": {
+          "answered_when_expected_pct": 3.5,
+          "routing_agreement_pct": 3.5,
+          "retrieval_hit_pct": 1.1,
+          "citation_hit_pct": 0.9
+        },
+        "largest_gap_pts": 3.5,
+        "within_5_points": true
+      }
+    },
+    "kill_switch_engaged": false
+  }
+}

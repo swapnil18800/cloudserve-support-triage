@@ -23,7 +23,7 @@ unattended run. All four are in section 4.
    docker compose -f monitoring/docker-compose.yml up -d
    ```
 5. Open these in browser tabs: the demo page, Grafana at http://localhost:3001,
-   `evaluation/results/validation_free_model/metrics.md` and `evaluation/results/judge_validation/judge_report.md`
+   `evaluation/results/validation_free_model_v2/metrics.md` and `evaluation/results/judge_validation/judge_report.md`
    on GitHub (or in your editor), and `docs/architecture.md` on GitHub (the diagrams render there).
 6. Do one test take of 60 seconds and play it back to check audio.
 
@@ -242,17 +242,17 @@ for eighty tickets. The report was written by the run itself, with no manual ste
 
 ## 5. What the numbers say (14:00 to 17:00)
 
-**SHOW:** `evaluation/results/validation_free_model/metrics.md`, Business table.
+**SHOW:** `evaluation/results/validation_free_model_v2/metrics.md`, Business table.
 
 **SAY:**
 "Business outcomes first. These are from the eighty validation tickets, on the free model, not
 the hidden set, which I haven't seen.
 
-First-contact resolution: the baseline is forty-two per cent. The system answered seventy per cent
+First-contact resolution: the baseline is forty-two per cent. The system answered seventy-two and a half per cent
 without a person. I don't want to oversell that. Counting only the answers the labels agree should have
-been sent, it's fifty per cent. That's the figure I'd put in front of the client.
+been sent, it's fifty-two and a half per cent. That's the figure I'd put in front of the client.
 
-Escalation rate falls from fifty-eight per cent to thirty per cent, which is exactly the target. Time to first reply goes from
+Escalation rate falls from fifty-eight per cent to twenty-seven and a half per cent, inside the thirty per cent target. Time to first reply goes from
 eight to twelve hours to about five seconds for the median ticket. That's processing time on my
 laptop, not a production measurement.
 
@@ -263,10 +263,10 @@ customers, and I've said so in the report rather than estimate them.
 
 **SAY:**
 Technically: intent classification is one hundred per cent accurate on validation. Every citation
-in a sent answer resolves to a real passage that was actually retrieved. Ninety-seven point six per cent of
+in a sent answer resolves to a real passage that was actually retrieved. Ninety-seven point seven per cent of
 sent answers cite the article the senior agents' labels expect, against a target of ninety-five.
 
-Here's the most important caveat. Routing agrees with the labels only about seventy per cent of the
+Here's the most important caveat. Routing agrees with the labels only about seventy-two per cent of the
 time, and that has a ceiling. About a fifth of the tickets are labelled 'escalate' even though tickets
 with identical wording are labelled 'answer'. Nothing in the text tells them apart, so even a perfect
 classifier would agree with the labels about eighty per cent of the time. If those escalations reflect
@@ -278,9 +278,20 @@ better than always guessing 'medium', so I report it but nothing in the routing 
 
 Latency misses its target. The ninety-fifth percentile is twenty-two seconds against a target of three.
 Almost all of that is the free model: on a paid model the same pipeline ran at about two seconds. And
-the free model's replies needed the format repair six times and still failed it four times, which is why
-it answered seventy per cent rather than the seventy-nine per cent I got with the paid model. In both
+the free tier sometimes sends back an empty reply. My first version cached those blanks, so every rerun
+replayed them; I found that while building the answer judge, fixed it, and reran. Even fixed, the free
+model answers seventy-two and a half per cent against seventy-nine on the paid model. In both
 cases the failures escalated safely; none were sent.
+
+**SHOW:** `evaluation/results/judge_validation/judge_report.md`.
+
+**SAY:**
+I couldn't get two people to review answers, so as a stand-in I had a different model, DeepSeek, grade
+every one of the fifty-eight answers the system sent: is every sentence backed by its source, does it
+answer the question asked, does it promise anything it shouldn't. It found no unsupported sentences and
+no forbidden promises. But it judged about one answer in five to only partly answer the question:
+accurate guidance from the right article that doesn't quite address what the customer asked. That's
+the weakness I'd fix first, and I'd still want people to confirm these numbers before a pilot.
 
 **SHOW:** Scroll to Governance.
 
@@ -349,8 +360,10 @@ Thank you."
 
 ## Where the numbers come from
 
-Every figure in sections 5 and 6 is from `evaluation/results/validation_free_model/metrics.md`
-(free model `nvidia/nemotron-3.5-super-vl:free`, 22 November 2026, 80 validation tickets). The paid-model
+Every figure in sections 5 and 6 is from `evaluation/results/validation_free_model_v2/metrics.md`
+(free model `nvidia/nemotron-3.5-super-vl:free`, 22 November 2026, 80 validation tickets, after the
+empty-reply fix), except latency, which is from the uncached run in `evaluation/results/validation_free_model/`.
+The judge figures are in `evaluation/results/judge_validation/judge_report.md`. The paid-model
 comparison is `evaluation/results/validation/metrics.md` (`deepseek-chat`, 17 November). Discovery
 figures are from `python -m evaluation.discovery`. If you rerun on another model before recording,
 read the figures from that run's report instead.
