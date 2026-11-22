@@ -17,7 +17,7 @@ import time
 from typing import Any, Callable, Optional, TypedDict
 
 from langgraph.graph import END, StateGraph
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 from src import classify as classify_stage
 from src import config, generate as generate_stage, guardrails, retrieve as retrieve_stage, route as route_stage
@@ -39,6 +39,8 @@ REQUIREMENTS = {
 class Outcome(BaseModel):
     """What happened to one ticket. This is what the harness and API return."""
 
+    model_config = ConfigDict(protected_namespaces=())
+
     ticket_id: str
     channel: str
     final_action: str
@@ -51,6 +53,7 @@ class Outcome(BaseModel):
     urgency_confidence: Optional[float] = None
     retrieved_passages: list[dict] = Field(default_factory=list)
     retrieved_doc_ids: list[str] = Field(default_factory=list)
+    context_passage_ids: list[str] = Field(default_factory=list)
     cited_passage_ids: list[str] = Field(default_factory=list)
     cited_doc_ids: list[str] = Field(default_factory=list)
     response_text: str = ""
@@ -58,6 +61,7 @@ class Outcome(BaseModel):
     guardrail_results: dict = Field(default_factory=dict)
     guardrail_details: dict = Field(default_factory=dict)
     llm_used: bool = False
+    model_used: str = ""
     llm_error: str = ""
     latency_seconds: float = 0.0
 
@@ -67,9 +71,11 @@ class State(TypedDict, total=False):
     position: int
     log: DecisionLog
     llm: Optional[Callable]
+    fallback_llm: Optional[Callable]
     ticket: Ticket
     classification: Classification
     passages: list[Passage]
+    context: list[Passage]
     decision: RouteDecision
     input_check: guardrails.Check
     draft: Optional[Draft]
@@ -91,7 +97,7 @@ def ingest_node(state: State) -> State:
 
 def classify_node(state: State) -> State:
     ticket = state["ticket"]
-    result = classify_stage.classify(ticket.text)
+    result = classify_stage.classify(ticket.text, ticket.customer_tier, ticket.channel)
     state["log"].record(
         ticket.ticket_id,
         "classification",
@@ -109,10 +115,11 @@ def classify_node(state: State) -> State:
 
 def retrieve_node(state: State) -> State:
     try:
-        passages = retrieve_stage.search(state["ticket"].text)
+        ticket = state["ticket"]
+        passages = retrieve_stage.search(retrieve_stage.query_for(ticket.text, ticket.channel, state["classification"].intent))
     except Exception:  # index unavailable: treated as "nothing found", which escalates
         passages = []
-    return {"passages": passages}
+    return {"passages": passages, "context": retrieve_stage.expand_to_articles(passages)}
 
 
 def route_node(state: State) -> State:
@@ -155,10 +162,10 @@ def route_node(state: State) -> State:
 
 def generate_node(state: State) -> State:
     ticket = state["ticket"]
-    passages = state["passages"]
+    passages = state.get("context") or state["passages"]
     sources = [{"doc_id": p.doc_id, "passage_id": p.passage_id, "score": p.score} for p in passages]
     try:
-        draft = generate_stage.generate(ticket, passages, llm=state.get("llm"))
+        draft = generate_stage.generate(ticket, passages, llm=state.get("llm"), fallback_llm=state.get("fallback_llm"))
     except LLMUnavailable as error:
         reason = f"The language model could not be reached ({error}), so the ticket goes to a person with its context."
         state["log"].record(
@@ -205,7 +212,7 @@ def generate_node(state: State) -> State:
 def validate_node(state: State) -> State:
     ticket = state["ticket"]
     draft = state["draft"]
-    passages = state["passages"]
+    passages = state.get("context") or state["passages"]
     try:
         checks = guardrails.check_output(draft, passages, state["response_text"], ticket.customer_name)
     except Exception as error:  # a guardrail that cannot run counts as a failure
@@ -296,10 +303,12 @@ def make_briefing(state: State, action: str, reason: str) -> dict:
     return briefing
 
 
-def process_ticket(raw: Any, log: DecisionLog, position: int = 0, llm: Optional[Callable] = None) -> Outcome:
+def process_ticket(
+    raw: Any, log: DecisionLog, position: int = 0, llm: Optional[Callable] = None, fallback_llm: Optional[Callable] = None
+) -> Outcome:
     """Run one ticket through the whole pipeline. Never raises."""
     started = time.perf_counter()
-    state: State = {"raw": raw, "position": position, "log": log, "llm": llm}
+    state: State = {"raw": raw, "position": position, "log": log, "llm": llm, "fallback_llm": fallback_llm}
     try:
         state = {**state, **_graph().invoke(state)}
         action = state["final_action"]
@@ -351,6 +360,7 @@ def process_ticket(raw: Any, log: DecisionLog, position: int = 0, llm: Optional[
         urgency_confidence=classification.urgency_confidence if classification else None,
         retrieved_passages=[{"passage_id": p.passage_id, "doc_id": p.doc_id, "score": p.score} for p in passages],
         retrieved_doc_ids=retrieve_stage.doc_ids(passages),
+        context_passage_ids=[p.passage_id for p in state.get("context") or []],
         cited_passage_ids=cited if draft else [],
         cited_doc_ids=cited_docs if draft else [],
         response_text=state.get("response_text", "") if sent else "",
@@ -358,6 +368,7 @@ def process_ticket(raw: Any, log: DecisionLog, position: int = 0, llm: Optional[
         guardrail_results={c.name: c.status for c in all_checks},
         guardrail_details={c.name: c.detail for c in all_checks if c.status == guardrails.FAIL},
         llm_used=draft is not None,
+        model_used=draft.model if draft else "",
         llm_error=state.get("llm_error", ""),
         latency_seconds=round(time.perf_counter() - started, 4),
     )

@@ -36,13 +36,13 @@ Only one prompt runs inside the system for every answered ticket (PR-01), with o
 | Name and purpose | Answer drafter: write a short reply using only the retrieved passages, with a citation on every sentence |
 | Category | Build |
 | Serves requirement | FR-05, FR-06, FR-07 |
-| Version | 1.0 (file `prompts/build/answer_v1.md`; logged as `PR-01 v1.0`) |
-| Model used | `nvidia/nemotron-3.5-super-vl:free` (OpenRouter), temperature 0, up to 1500 tokens. Development runs used `deepseek-chat` |
+| Version | 2.0 (file `prompts/build/answer_v2.md`; logged as `PR-01 v2.0`). Version 1.0 is kept in `prompts/build/answer_v1.md` for history |
+| Model used | `nvidia/nemotron-3.5-super-vl:free` (OpenRouter), temperature 0, up to 4,000 tokens; `nvidia/nemotron-3.5-lightning:free` tried once if the main model fails. Development runs used `deepseek-chat` |
 | Inputs it expects | System message: this prompt. User message: numbered passages as `[PASSAGE-ID] title / section` + text, then the ticket inside `<ticket>…</ticket>` marked as data |
 | Output format required | One JSON object: `can_answer` (bool), `sentences` (list of `{text, citations[]}`), `missing` (string) |
 | How you know it worked | Parsed by `generate.parse_draft`; citations, grounding, PII and commitments guardrails pass; validation run: every citation in a sent answer resolved to a retrieved passage |
 | Known weaknesses | Models sometimes paraphrase loosely enough that the lexical grounding check fails a correct sentence (VAL-0070). Free models can truncate or return empty content. The instruction-injection defence relies on the separate input guardrail as much as on the prompt |
-| Change history | 17 Nov 2026: output example changed from a string placeholder to object-shaped sentences with the obviously fake id `DOC-EXAMPLE-000#resolution`, plus "never a bare string", after `deepseek-chat` returned sentences as bare strings on DEV-0002. 22 Nov 2026: model changed to `nvidia/nemotron-3.5-super-vl:free` (free tier required); reply limit raised 700 → 1500 tokens after truncated replies |
+| Change history | 17 Nov 2026: output example changed from a string placeholder to object-shaped sentences with the obviously fake id `DOC-EXAMPLE-000#resolution`, plus "never a bare string", after `deepseek-chat` returned sentences as bare strings on DEV-0002. 22 Nov 2026: model changed to `nvidia/nemotron-3.5-super-vl:free` (free tier required); reply limit raised 700 → 1500 tokens after truncated replies. 22 Nov 2026, version 2.0: the model sees the matched articles in full; the first sentence must answer the main question; `can_answer` is false only when the passages are about a different problem or need account information. Reply limit 1500 → 4000, because the reasoning model's hidden reasoning was using up the limit |
 
 Prompt text:
 

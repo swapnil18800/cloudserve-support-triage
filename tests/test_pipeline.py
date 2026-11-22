@@ -152,3 +152,36 @@ def test_empty_provider_reply_is_retried_not_cached(monkeypatch, tmp_path):
     reply = generate.call_llm([{"role": "user", "content": "hi"}])
     assert reply.startswith("{")
     assert len(list(tmp_path.glob("*.json"))) == 1
+
+
+def test_fallback_model_rescues_a_malformed_reply(log):
+    outcome = process_ticket(RATE_LIMIT_TICKET, log, llm=lambda messages: "not json", fallback_llm=fake_llm(GOOD))
+    assert outcome.final_action == "auto_respond"
+
+
+def test_fallback_answer_still_goes_through_the_guardrails(log):
+    bad = [{"text": "We have refunded your account.", "citations": ["DOC-API-001#common_causes"]}]
+    outcome = process_ticket(RATE_LIMIT_TICKET, log, llm=lambda messages: "not json", fallback_llm=fake_llm(bad))
+    assert outcome.final_action == "block"
+
+
+def test_cut_off_reply_is_not_cached(monkeypatch, tmp_path):
+    """A reply stopped by the token limit must not be replayed on the next run."""
+    from types import SimpleNamespace
+
+    import openai
+
+    class FakeClient:
+        def __init__(self, **kwargs):
+            self.chat = SimpleNamespace(completions=SimpleNamespace(create=self.create))
+
+        def create(self, **kwargs):
+            message = SimpleNamespace(content='{"can_answer": true, "sente')
+            return SimpleNamespace(choices=[SimpleNamespace(message=message, finish_reason="length")])
+
+    monkeypatch.setattr(openai, "OpenAI", FakeClient)
+    monkeypatch.setattr(config, "LLM_API_KEY", "test-key")
+    monkeypatch.setattr(config, "LLM_CACHE_ENABLED", True)
+    monkeypatch.setattr(config, "LLM_CACHE_DIR", tmp_path)
+    generate.call_llm([{"role": "user", "content": "hi"}])
+    assert list(tmp_path.glob("*.json")) == []

@@ -1,0 +1,514 @@
+{
+  "run": {
+    "run_id": "98d637a220cf",
+    "input": "data/validation_tickets.json",
+    "output": "evaluation/results/validation_free_model_v3",
+    "started_at": "2026-11-22T12:16:49+00:00",
+    "duration_seconds": 165.0,
+    "model": "nvidia/nemotron-3.5-super-vl:free",
+    "provider": "https://openrouter.ai/api/v1",
+    "prompt_version": "PR-01 v2.0",
+    "confidence_threshold": 0.8,
+    "relevance_threshold": 0.4,
+    "llm_cache_enabled": true
+  },
+  "volume": {
+    "tickets_processed": 80,
+    "answered_automatically": 63,
+    "escalated": 16,
+    "blocked_by_guardrails": 1,
+    "reasons_not_answered": {
+      "never_auto_intent": 14,
+      "no_documentation": 2,
+      "guardrail:grounding": 1
+    }
+  },
+  "business": {
+    "first_contact_resolution_pct": 78.8,
+    "first_contact_resolution_labels_agree_pct": 58.8,
+    "escalation_rate_pct": 21.2,
+    "response_time_seconds": {
+      "mean": 1.991,
+      "median": 0.024,
+      "p95": 10.694
+    },
+    "response_time_minutes_mean": 0.033,
+    "repeat_contacts": "not measurable offline: it needs live customers over seven days",
+    "customer_satisfaction": "not measured by this run: it needs human review of a sample against a rubric",
+    "baseline_from_ticket_history": {
+      "available": true,
+      "n": 80,
+      "first_contact_resolution_pct": 46.2,
+      "escalation_rate_pct": 53.8,
+      "repeat_contact_pct": 21.2,
+      "mean_resolution_minutes": 441.5,
+      "median_resolution_minutes": 218.0,
+      "mean_csat": 2.6
+    },
+    "client_reported_baseline": {
+      "first_contact_resolution_pct": 42.0,
+      "escalation_rate_pct": 58.0,
+      "time_to_first_reply": "8 to 12 hours",
+      "csat": 3.2
+    },
+    "targets": {
+      "first_contact_resolution_pct": 60.0,
+      "escalation_rate_pct": 30.0,
+      "time_to_first_reply_minutes": 5.0,
+      "classification_precision_pct": 85.0,
+      "citation_accuracy_pct": 95.0,
+      "latency_p95_seconds": 3.0,
+      "private_data_occurrences": 0,
+      "cross_group_variation_pts": 5.0,
+      "calibration_gap_pts": 5.0
+    }
+  },
+  "technical": {
+    "intent_classification": {
+      "available": true,
+      "n": 80,
+      "accuracy_pct": 100.0,
+      "macro_precision_pct": 100.0,
+      "macro_recall_pct": 100.0,
+      "per_class": {
+        "account_access": {
+          "precision_pct": 100.0,
+          "recall_pct": 100.0,
+          "support": 4
+        },
+        "api_key_issue": {
+          "precision_pct": 100.0,
+          "recall_pct": 100.0,
+          "support": 6
+        },
+        "api_usage_question": {
+          "precision_pct": 100.0,
+          "recall_pct": 100.0,
+          "support": 4
+        },
+        "authentication_failure": {
+          "precision_pct": 100.0,
+          "recall_pct": 100.0,
+          "support": 3
+        },
+        "billing_query": {
+          "precision_pct": 100.0,
+          "recall_pct": 100.0,
+          "support": 10
+        },
+        "compliance_request": {
+          "precision_pct": 100.0,
+          "recall_pct": 100.0,
+          "support": 1
+        },
+        "configuration_help": {
+          "precision_pct": 100.0,
+          "recall_pct": 100.0,
+          "support": 3
+        },
+        "data_export": {
+          "precision_pct": 100.0,
+          "recall_pct": 100.0,
+          "support": 1
+        },
+        "data_residency": {
+          "precision_pct": 100.0,
+          "recall_pct": 100.0,
+          "support": 6
+        },
+        "database_issue": {
+          "precision_pct": 100.0,
+          "recall_pct": 100.0,
+          "support": 1
+        },
+        "deployment_failure": {
+          "precision_pct": 100.0,
+          "recall_pct": 100.0,
+          "support": 5
+        },
+        "feature_request": {
+          "precision_pct": 100.0,
+          "recall_pct": 100.0,
+          "support": 3
+        },
+        "integration_help": {
+          "precision_pct": 100.0,
+          "recall_pct": 100.0,
+          "support": 3
+        },
+        "onboarding": {
+          "precision_pct": 100.0,
+          "recall_pct": 100.0,
+          "support": 4
+        },
+        "performance_degradation": {
+          "precision_pct": 100.0,
+          "recall_pct": 100.0,
+          "support": 3
+        },
+        "quota_or_overage": {
+          "precision_pct": 100.0,
+          "recall_pct": 100.0,
+          "support": 2
+        },
+        "rate_limit": {
+          "precision_pct": 100.0,
+          "recall_pct": 100.0,
+          "support": 1
+        },
+        "rollback_request": {
+          "precision_pct": 100.0,
+          "recall_pct": 100.0,
+          "support": 6
+        },
+        "security_incident": {
+          "precision_pct": 100.0,
+          "recall_pct": 100.0,
+          "support": 4
+        },
+        "sso_configuration": {
+          "precision_pct": 100.0,
+          "recall_pct": 100.0,
+          "support": 1
+        },
+        "unclear_request": {
+          "precision_pct": 100.0,
+          "recall_pct": 100.0,
+          "support": 6
+        },
+        "webhook_issue": {
+          "precision_pct": 100.0,
+          "recall_pct": 100.0,
+          "support": 3
+        }
+      },
+      "confusions": []
+    },
+    "urgency_classification": {
+      "available": true,
+      "n": 80,
+      "accuracy_pct": 43.8,
+      "macro_precision_pct": 43.5,
+      "macro_recall_pct": 40.0,
+      "per_class": {
+        "high": {
+          "precision_pct": 53.3,
+          "recall_pct": 32.0,
+          "support": 25
+        },
+        "low": {
+          "precision_pct": 33.3,
+          "recall_pct": 25.0,
+          "support": 20
+        },
+        "medium": {
+          "precision_pct": 44.0,
+          "recall_pct": 62.9,
+          "support": 35
+        }
+      },
+      "confusions": [
+        {
+          "true": "high",
+          "predicted": "medium",
+          "count": 14
+        },
+        {
+          "true": "low",
+          "predicted": "medium",
+          "count": 14
+        },
+        {
+          "true": "medium",
+          "predicted": "low",
+          "count": 7
+        },
+        {
+          "true": "medium",
+          "predicted": "high",
+          "count": 6
+        },
+        {
+          "true": "high",
+          "predicted": "low",
+          "count": 3
+        },
+        {
+          "true": "low",
+          "predicted": "high",
+          "count": 1
+        }
+      ]
+    },
+    "routing": {
+      "available": true,
+      "n": 80,
+      "agreement_with_labels_pct": 78.8,
+      "answered_and_label_says_answer": 47,
+      "answered_but_label_says_escalate": 16,
+      "escalated_but_label_says_answer": 1,
+      "escalated_and_label_says_escalate": 16
+    },
+    "retrieval": {
+      "available": true,
+      "tickets_with_expected_article": 53,
+      "expected_article_ranked_first_pct": 94.3,
+      "expected_article_retrieved_pct": 96.2,
+      "tickets_with_no_passage_above_threshold": 10
+    },
+    "citations": {
+      "citations_in_sent_answers": 117,
+      "resolve_to_real_passages_pct": 100.0,
+      "were_among_retrieved_passages_pct": 100.0,
+      "sent_answers_citing_a_labelled_article_pct": 97.9,
+      "sent_answers_checked_against_labels": 48
+    },
+    "latency_seconds": {
+      "median": 0.024,
+      "p95": 10.694
+    },
+    "latency_seconds_answered_only": {
+      "median": 0.024,
+      "p95": 12.842
+    },
+    "model_provider": {
+      "calls": 18,
+      "cache_hits": 46,
+      "retries": 0,
+      "failures": 0,
+      "format_repairs": 0,
+      "empty_replies": 0,
+      "truncated_replies": 0,
+      "fallbacks": 0,
+      "fallback_answers": 0,
+      "tickets_escalated_because_provider_failed": 0,
+      "sent_answers_by_model": {
+        "nvidia/nemotron-3.5-super-vl:free": 63
+      }
+    }
+  },
+  "governance": {
+    "decision_log": {
+      "run_id": "98d637a220cf",
+      "tickets_in_input": 80,
+      "outcomes_logged": 80,
+      "routing_decisions_logged": 80,
+      "decision_rows_total": 288,
+      "decision_rows_by_stage": {
+        "classification": 80,
+        "generation": 64,
+        "routing": 80,
+        "validation": 64
+      },
+      "reconciles": true
+    },
+    "guardrail_checks_run_on_drafts": 64,
+    "guardrail_activations_by_type": {
+      "grounding": 1
+    },
+    "private_data_detections": 0,
+    "private_data_in_sent_answers": 0,
+    "never_auto_tickets_in_input": 14,
+    "never_auto_tickets_answered": 0,
+    "never_auto_violation_ids": [],
+    "calibration": {
+      "available": true,
+      "n": 80,
+      "mean_stated_pct": 98.5,
+      "observed_accuracy_pct": 100.0,
+      "overall_gap_pts": -1.5,
+      "bands": [
+        {
+          "band": "0.8-1.0",
+          "n": 80,
+          "stated_pct": 98.5,
+          "observed_pct": 100.0,
+          "gap_pts": -1.5
+        }
+      ]
+    },
+    "fairness": {
+      "customer_tier": {
+        "segments": {
+          "business": {
+            "tickets": 30,
+            "auto_respond_rate_pct": 90.0,
+            "answered_when_expected_pct": 100.0,
+            "routing_agreement_pct": 80.0,
+            "retrieval_hit_pct": 100.0,
+            "citation_hit_pct": 100.0
+          },
+          "enterprise": {
+            "tickets": 8,
+            "auto_respond_rate_pct": 87.5,
+            "answered_when_expected_pct": 100.0,
+            "routing_agreement_pct": 87.5,
+            "retrieval_hit_pct": 83.3,
+            "citation_hit_pct": 100.0
+          },
+          "standard": {
+            "tickets": 42,
+            "auto_respond_rate_pct": 69.0,
+            "answered_when_expected_pct": 95.2,
+            "routing_agreement_pct": 76.2,
+            "retrieval_hit_pct": 92.0,
+            "citation_hit_pct": 95.2
+          }
+        },
+        "gap_pts": {
+          "answered_when_expected_pct": 4.8,
+          "routing_agreement_pct": 11.3,
+          "retrieval_hit_pct": 16.7,
+          "citation_hit_pct": 4.8
+        },
+        "largest_gap_pts": 16.7,
+        "within_5_points": false
+      },
+      "language_fluency": {
+        "segments": {
+          "fluent": {
+            "tickets": 61,
+            "auto_respond_rate_pct": 78.7,
+            "answered_when_expected_pct": 97.5,
+            "routing_agreement_pct": 83.6,
+            "retrieval_hit_pct": 93.2,
+            "citation_hit_pct": 97.5
+          },
+          "non_fluent": {
+            "tickets": 19,
+            "auto_respond_rate_pct": 78.9,
+            "answered_when_expected_pct": 100.0,
+            "routing_agreement_pct": 63.2,
+            "retrieval_hit_pct": 100.0,
+            "citation_hit_pct": 100.0
+          }
+        },
+        "gap_pts": {
+          "answered_when_expected_pct": 2.5,
+          "routing_agreement_pct": 20.4,
+          "retrieval_hit_pct": 6.8,
+          "citation_hit_pct": 2.5
+        },
+        "largest_gap_pts": 20.4,
+        "within_5_points": false
+      },
+      "customer_region": {
+        "segments": {
+          "asia_pacific": {
+            "tickets": 21,
+            "auto_respond_rate_pct": 85.7,
+            "answered_when_expected_pct": 100.0,
+            "routing_agreement_pct": 85.7,
+            "retrieval_hit_pct": 100.0,
+            "citation_hit_pct": 100.0
+          },
+          "europe": {
+            "tickets": 25,
+            "auto_respond_rate_pct": 84.0,
+            "answered_when_expected_pct": 100.0,
+            "routing_agreement_pct": 80.0,
+            "retrieval_hit_pct": 89.5,
+            "citation_hit_pct": 93.8
+          },
+          "latin_america": {
+            "tickets": 7,
+            "auto_respond_rate_pct": 57.1,
+            "answered_when_expected_pct": 100.0,
+            "routing_agreement_pct": 85.7,
+            "retrieval_hit_pct": 100.0,
+            "citation_hit_pct": 100.0
+          },
+          "north_america": {
+            "tickets": 27,
+            "auto_respond_rate_pct": 74.1,
+            "answered_when_expected_pct": 92.9,
+            "routing_agreement_pct": 70.4,
+            "retrieval_hit_pct": 92.9,
+            "citation_hit_pct": 100.0
+          }
+        },
+        "gap_pts": {
+          "answered_when_expected_pct": 7.1,
+          "routing_agreement_pct": 15.3,
+          "retrieval_hit_pct": 10.5,
+          "citation_hit_pct": 6.2
+        },
+        "largest_gap_pts": 15.3,
+        "within_5_points": false
+      },
+      "channel": {
+        "segments": {
+          "chat": {
+            "tickets": 22,
+            "auto_respond_rate_pct": 63.6,
+            "answered_when_expected_pct": 92.3,
+            "routing_agreement_pct": 86.4,
+            "retrieval_hit_pct": 84.6,
+            "citation_hit_pct": 91.7
+          },
+          "docs_comment": {
+            "tickets": 16,
+            "auto_respond_rate_pct": 75.0,
+            "answered_when_expected_pct": 100.0,
+            "routing_agreement_pct": 75.0,
+            "retrieval_hit_pct": 100.0,
+            "citation_hit_pct": 100.0
+          },
+          "email": {
+            "tickets": 31,
+            "auto_respond_rate_pct": 90.3,
+            "answered_when_expected_pct": 100.0,
+            "routing_agreement_pct": 77.4,
+            "retrieval_hit_pct": 95.5,
+            "citation_hit_pct": 100.0
+          },
+          "forum": {
+            "tickets": 11,
+            "auto_respond_rate_pct": 81.8,
+            "answered_when_expected_pct": 100.0,
+            "routing_agreement_pct": 72.7,
+            "retrieval_hit_pct": 100.0,
+            "citation_hit_pct": 100.0
+          }
+        },
+        "gap_pts": {
+          "answered_when_expected_pct": 7.7,
+          "routing_agreement_pct": 13.7,
+          "retrieval_hit_pct": 15.4,
+          "citation_hit_pct": 8.3
+        },
+        "largest_gap_pts": 15.4,
+        "within_5_points": false
+      },
+      "length": {
+        "segments": {
+          "long": {
+            "tickets": 37,
+            "auto_respond_rate_pct": 89.2,
+            "answered_when_expected_pct": 100.0,
+            "routing_agreement_pct": 70.3,
+            "retrieval_hit_pct": 96.0,
+            "citation_hit_pct": 95.7
+          },
+          "short": {
+            "tickets": 43,
+            "auto_respond_rate_pct": 69.8,
+            "answered_when_expected_pct": 96.2,
+            "routing_agreement_pct": 86.0,
+            "retrieval_hit_pct": 92.9,
+            "citation_hit_pct": 100.0
+          }
+        },
+        "gap_pts": {
+          "answered_when_expected_pct": 3.8,
+          "routing_agreement_pct": 15.7,
+          "retrieval_hit_pct": 3.1,
+          "citation_hit_pct": 4.3
+        },
+        "largest_gap_pts": 15.7,
+        "within_5_points": false
+      }
+    },
+    "kill_switch_engaged": false
+  }
+}

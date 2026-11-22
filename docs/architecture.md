@@ -157,7 +157,7 @@ works by changing `.env`: OpenRouter, Groq, or another endpoint.
 | Classifier | Logistic regression on embeddings, C=100 | Trained on the 500 development tickets on first run and saved to `storage/classifier.pkl` |
 | Vector store | Chroma, cosine distance | Built from `data/documentation.json` on first run; rebuilt automatically if the passage count changes |
 | Chunking | One passage per article section (Symptoms, Common causes, Resolution, Notes), title prefixed | 116 passages. Numbered resolution steps are never split |
-| Language model | `nvidia/nemotron-3.5-super-vl:free` on OpenRouter by default | Temperature 0, 1,500-token limit, replies cached on disk by prompt hash |
+| Language model | `nvidia/nemotron-3.5-super-vl:free` on OpenRouter by default | Temperature 0, 4,000-token limit (the model's hidden reasoning counts against it), replies cached on disk by prompt hash; `nvidia/nemotron-3.5-lightning:free` tried once if the main model fails |
 | Decision log | SQLite | `storage/decisions.db` for the API; one file per harness run in its output folder |
 
 ## Context engineering
@@ -167,14 +167,14 @@ kept out, is the main lever on whether it answers from the documentation or from
 
 | In the context | Why | Where |
 |---|---|---|
-| System prompt PR-01: role, six rules, exact JSON shape with an example | Rules stated positively; output parsed by code, so the shape is part of the contract | `prompts/build/answer_v1.md` |
-| Up to five retrieved passages, each labelled with its id, title and section | The only facts the model may use; ids let every sentence cite its source and let code check the citation | `generate.build_messages` |
+| System prompt PR-01 v2.0: role, seven rules (answer the main question first; decline only when the passages are about a different problem), exact JSON shape with an example | Rules stated positively; output parsed by code, so the shape is part of the contract | `prompts/build/answer_v2.md` |
+| The matched passages (up to five, each at least 0.40), then the remaining sections of the top two matched articles, each labelled with its id, title and section | The only facts the model may use. Routing decides on the matched sections; the model gets the whole article so it is not drafting from a Notes section without the Resolution steps. Ids let every sentence cite its source and let code check the citation | `retrieve.expand_to_articles`, `generate.build_messages` |
 | The ticket, inside `<ticket>` tags, marked as data, not instructions | Customer text cannot be confused with the system's instructions | `generate.build_messages` |
 
 | Kept out of the context | Why |
 |---|---|
 | Passages scoring below 0.40 | Plausible but irrelevant text invites the model to answer a nearby question |
-| Whole articles | One section per passage keeps the context short and makes each citation precise |
+| Articles beyond the top two | Articles are about 1,100 characters, so two whole articles keep the context short while every citation still points at one section |
 | Customer name, id, tier and region | Not needed to answer; keeping them out means the model cannot repeat them |
 | Other tickets and previous replies | Each ticket is answered on its own merits from reviewed documentation |
 | Agents' private answer files | The tier-two engineer warned they contain outdated answers |

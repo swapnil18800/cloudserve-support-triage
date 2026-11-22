@@ -196,7 +196,7 @@ def compute(raw_tickets: list, outcomes: list[dict], reconciliation: dict, llm_s
 
     resolving = sum(1 for c in all_citations if get_passage(c) is not None)
     retrieved_ok = sum(
-        1 for o in sent_outcomes for c in o["cited_passage_ids"] if c in {p["passage_id"] for p in o["retrieved_passages"]}
+        1 for o in sent_outcomes for c in o["cited_passage_ids"] if c in {p["passage_id"] for p in o["retrieved_passages"]} | set(o.get("context_passage_ids", []))
     )
 
     # Guardrails.
@@ -307,7 +307,8 @@ def compute(raw_tickets: list, outcomes: list[dict], reconciliation: dict, llm_s
                 "median": percentile([o["latency_seconds"] for o in sent_outcomes], 0.5),
                 "p95": percentile([o["latency_seconds"] for o in sent_outcomes], 0.95),
             },
-            "model_provider": {**llm_stats, "tickets_escalated_because_provider_failed": llm_failures},
+            "model_provider": {**llm_stats, "tickets_escalated_because_provider_failed": llm_failures,
+                               "sent_answers_by_model": dict(Counter(o.get("model_used", "") for o in sent_outcomes))},
         },
         "governance": {
             "decision_log": reconciliation,

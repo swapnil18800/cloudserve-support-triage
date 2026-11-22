@@ -47,3 +47,30 @@ def test_empty_text_returns_nothing():
 
 def test_invented_citation_does_not_resolve():
     assert get_passage("DOC-FAKE-999#resolution") is None
+
+
+def test_context_includes_the_rest_of_a_matched_article():
+    from src.retrieve import expand_to_articles, get_passage
+
+    notes = get_passage("DOC-API-002#notes")
+    context = expand_to_articles([notes])
+    assert "DOC-API-002#resolution" in [p.passage_id for p in context]
+
+
+def test_context_keeps_the_matched_sections_first():
+    from src.retrieve import expand_to_articles, get_passage
+
+    notes = get_passage("DOC-API-002#notes")
+    assert expand_to_articles([notes])[0].passage_id == "DOC-API-002#notes"
+
+
+def test_short_chat_query_adds_the_predicted_topic():
+    from src.retrieve import query_for
+
+    assert query_for("search is being rejected", "chat", "rate_limit").endswith("rate limit")
+
+
+def test_email_query_is_left_as_written():
+    from src.retrieve import query_for
+
+    assert query_for("search is being rejected", "email", "rate_limit") == "search is being rejected"

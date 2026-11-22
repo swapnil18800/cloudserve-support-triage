@@ -53,6 +53,8 @@ finishes the output directory contains:
 80 tickets take a few minutes on a paid model and longer on a free tier, where single replies
 occasionally take a minute; rate limits are retried with backoff and never stop the run. Model replies are cached in `storage/llm_cache/`, so a repeat
 run is faster and gives identical answers; set `LLM_CACHE_ENABLED=false` in `.env` to turn that off.
+The run obeys the kill switch, so if you are also using the demo page, give the run its own switch
+file with `KILL_SWITCH_FILE=storage/KILL_SWITCH_EVAL_RUN` in front of the command.
 
 ## Run the tests
 
@@ -166,9 +168,9 @@ flowchart LR
 |---|---|
 | `src/ingest.py` | Email, chat, docs comments and forum posts into one `Ticket`. Bad input is flagged, never dropped |
 | `src/classify.py` | Intent and urgency with confidence. Sentence embeddings into logistic regression, trained on the development tickets |
-| `src/retrieve.py` | Semantic search over the articles (MiniLM embeddings in Chroma), one passage per article section |
+| `src/retrieve.py` | Semantic search over the articles (MiniLM embeddings in Chroma), one passage per article section; the model is then given the top two matched articles in full |
 | `src/route.py` | Fixed rules: answer or escalate, with a reason a support manager can read |
-| `src/generate.py` | One model call drafts the answer from retrieved passages only, as JSON with citations |
+| `src/generate.py` | One model call drafts the answer from the matched articles only, as JSON with citations; one repair turn, then a second free model, if the reply is unusable |
 | `src/guardrails.py` | Checks that can block: instruction integrity, private data, citations, grounding, commitments |
 | `src/logging_store.py` | The SQLite decision log |
 | `src/pipeline.py` | The stages wired together with LangGraph |
@@ -176,6 +178,8 @@ flowchart LR
 | `evaluation/harness.py` | The unattended run |
 | `evaluation/metrics.py` | Every figure in the report |
 | `evaluation/tune.py` | Where the thresholds came from: `python -m evaluation.tune` |
+| `evaluation/cv.py` | Five-fold cross-validation of proposed routing changes: `python -m evaluation.cv` |
+| `evaluation/judge.py` | Answer-quality grading by a second model (evaluation only) |
 | `prompts/` | The versioned prompt library and its register |
 
 The language model is used for one thing only: drafting the answer. Classification and routing use
@@ -219,14 +223,32 @@ seconds. Stop it with `docker compose -f monitoring/docker-compose.yml down`.
 |---|---|
 | [docs/architecture.md](docs/architecture.md) | How the system is built, with diagrams |
 | [docs/decisions.md](docs/decisions.md) | Each design decision and the measurement behind it |
+| [docs/improvement_prd.md](docs/improvement_prd.md) | The improvement plan measured in the improvement round (decisions section 8) |
 | [docs/governance.md](docs/governance.md) | Decision logging, risk register, fairness audit, guardrails, incident procedure, kill switch |
 | [docs/report.md](docs/report.md) | The project report |
 | [docs/video_script.md](docs/video_script.md) | Script and run sheet for the demonstration video |
 | [docs/workbooks/](docs/workbooks/) | Stage 1 to 5 workbooks and the effort log |
 | [prompts/README.md](prompts/README.md) | The prompt register |
 
-The discovery figures are reproduced with `python -m evaluation.discovery` and the thresholds with
-`python -m evaluation.tune`.
+The discovery figures are reproduced with `python -m evaluation.discovery`, the thresholds with
+`python -m evaluation.tune`, and the improvement-round measurements with `python -m evaluation.cv`.
+
+## Results on the 80 validation tickets (free model)
+
+| Measure | Target | Result |
+|---|---|---|
+| Answered with no person involved | 60% or better | 78.8% (58.8% counting only answers the labels agree with) |
+| Escalation rate | 30% or lower | 21.2% |
+| Routing agreement with the labels | ceiling 79.6% | 78.8% |
+| Never-auto tickets answered | 0 | 0 of 14 |
+| Private data in sent answers | 0 | 0 |
+| Citations resolving to passages given to the model | 100% | 100% |
+| Sent answers with an unsupported sentence (LLM judge) | 5% or lower | 0 of 63 |
+| Answers that fully answer the question (LLM judge) | — | 90.5% |
+| Latency, 95th percentile, cache off | under 3 s | 13.8 s (fails: free reasoning model) |
+| Largest fairness gap | under 5 points | 20.4 points (fails; see the governance doc) |
+
+Full report: `evaluation/results/validation_free_model_v3/metrics.md`.
 
 ## Attribution
 

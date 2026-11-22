@@ -23,7 +23,7 @@ unattended run. All four are in section 4.
    docker compose -f monitoring/docker-compose.yml up -d
    ```
 5. Open these in browser tabs: the demo page, Grafana at http://localhost:3001,
-   `evaluation/results/validation_free_model_v2/metrics.md` and `evaluation/results/judge_validation/judge_report.md`
+   `evaluation/results/validation_free_model_v3/metrics.md` and `evaluation/results/judge_validation_v3/judge_report.md`
    on GitHub (or in your editor), and `docs/architecture.md` on GitHub (the diagrams render there).
 6. Do one test take of 60 seconds and play it back to check audio.
 
@@ -117,8 +117,10 @@ returning nothing is better than returning something plausible and wrong.
 Then fixed rules decide. Security, compliance, feature and unclear requests always go to a person.
 So does anything below eighty per cent confidence, and anything with no matching documentation.
 
-Only then does a language model draft a reply, using only the passages it was given, citing one for
-every sentence. Before anything is sent, five checks run: private data, citations that weren't
+Only then does a language model draft a reply. It's given the whole of the one or two matching
+articles, so it has the resolution steps even if the ticket only matched the symptoms, and it may use
+nothing else. It has to answer the customer's main question first and cite a passage for every
+sentence. If the free model fails, a second free model gets one try before the ticket goes to a person. Before anything is sent, five checks run: private data, citations that weren't
 retrieved, sentences the source doesn't support, promises about refunds or dates, and tickets that try
 to give the system instructions. Any one of them blocks the reply.
 
@@ -229,8 +231,8 @@ classifier's confidence drops before anything else changes."
 "This is the gate. One command, an input path and an output path, so it can be pointed at a file it
 has never seen. It processes every ticket in order, and nothing is skipped or retried by hand.
 
-Model replies are cached from an earlier run, so this takes seconds here. The first uncached run on
-the free model took about eight and a half minutes for eighty tickets."
+Model replies are cached from an earlier run, so this takes seconds here. With the cache off, the free
+model takes about eight and a half minutes for eighty tickets, because each answer takes five or six seconds."
 
 **SHOW:** When it finishes, point at the last two lines, then open `evaluation/results/video_run/metrics.md`.
 
@@ -242,18 +244,20 @@ for eighty tickets. The report was written by the run itself, with no manual ste
 
 ## 5. What the numbers say (14:00 to 17:00)
 
-**SHOW:** `evaluation/results/validation_free_model_v2/metrics.md`, Business table.
+**SHOW:** `evaluation/results/validation_free_model_v3/metrics.md`, Business table.
 
 **SAY:**
 "Business outcomes first. These are from the eighty validation tickets, on the free model, not
 the hidden set, which I haven't seen.
 
-First-contact resolution: the baseline is forty-two per cent. The system answered seventy-two and a half per cent
-without a person. I don't want to oversell that. Counting only the answers the labels agree should have
-been sent, it's fifty-two and a half per cent. That's the figure I'd put in front of the client.
+First-contact resolution: the baseline is forty-two per cent. The system answered seventy-eight point
+eight per cent without a person. I don't want to oversell that. Counting only the answers the labels
+agree should have been sent, it's fifty-eight point eight per cent, just under the sixty per cent target.
+The most it could be on this set is sixty, because only forty-eight of the eighty tickets are labelled
+'answer', and the system answers forty-seven of them. That's the figure I'd put in front of the client.
 
-Escalation rate falls from fifty-eight per cent to twenty-seven and a half per cent, inside the thirty per cent target. Time to first reply goes from
-eight to twelve hours to about five seconds for the median ticket. That's processing time on my
+Escalation rate falls from fifty-eight per cent to twenty-one per cent, well inside the thirty per cent
+target. Time to first reply goes from eight to twelve hours to seconds. That's processing time on my
 laptop, not a production measurement.
 
 Two things I can't measure offline: customer satisfaction and repeat contacts. Both need real
@@ -263,35 +267,34 @@ customers, and I've said so in the report rather than estimate them.
 
 **SAY:**
 Technically: intent classification is one hundred per cent accurate on validation. Every citation
-in a sent answer resolves to a real passage that was actually retrieved. Ninety-seven point seven per cent of
+in a sent answer resolves to a real passage the model was actually given. Ninety-eight per cent of
 sent answers cite the article the senior agents' labels expect, against a target of ninety-five.
 
-Here's the most important caveat. Routing agrees with the labels only about seventy-two per cent of the
-time, and that has a ceiling. About a fifth of the tickets are labelled 'escalate' even though tickets
-with identical wording are labelled 'answer'. Nothing in the text tells them apart, so even a perfect
-classifier would agree with the labels about eighty per cent of the time. If those escalations reflect
-something real, like an open incident or the state of the customer's account, that signal has to reach
-the system before it should answer those tickets. That's the first thing I'd raise with CloudServe.
+Routing agrees with the labels seventy-nine per cent of the time, and that is close to a hard ceiling.
+About a fifth of the tickets are labelled 'escalate' even though tickets with identical wording are
+labelled 'answer'. Nothing in the text tells them apart, so even a perfect classifier would agree with
+the labels about eighty per cent of the time. If those escalations reflect something real, like an open
+incident or the state of the customer's account, that signal has to reach the system before it should
+answer those tickets. That's the first thing I'd raise with CloudServe.
 
-And urgency: I can't predict it from the text. On the development tickets the classifier was barely
-better than always guessing 'medium', so I report it but nothing in the routing depends on it.
+Urgency is barely predictable from the text, even after I added the customer's plan and channel as
+features, so I report it but nothing in the routing depends on it.
 
-Latency misses its target. The ninety-fifth percentile is twenty-two seconds against a target of three.
-Almost all of that is the free model: on a paid model the same pipeline ran at about two seconds. And
-the free tier sometimes sends back an empty reply. My first version cached those blanks, so every rerun
-replayed them; I found that while building the answer judge, fixed it, and reran. Even fixed, the free
-model answers seventy-two and a half per cent against seventy-nine on the paid model. In both
-cases the failures escalated safely; none were sent.
+Latency misses its target. With the cache off, the ninety-fifth percentile is about fourteen seconds against a
+target of three. That's the free model: it's a reasoning model, it thinks before it writes. On a
+faster model the same pipeline ran at under two seconds. Escalated tickets never call the model and
+take under a tenth of a second.
 
-**SHOW:** `evaluation/results/judge_validation/judge_report.md`.
+**SHOW:** `evaluation/results/judge_validation_v3/judge_report.md`.
 
 **SAY:**
-I couldn't get two people to review answers, so as a stand-in I had a different model, DeepSeek, grade
-every one of the fifty-eight answers the system sent: is every sentence backed by its source, does it
-answer the question asked, does it promise anything it shouldn't. It found no unsupported sentences and
-no forbidden promises. But it judged about one answer in five to only partly answer the question:
-accurate guidance from the right article that doesn't quite address what the customer asked. That's
-the weakness I'd fix first, and I'd still want people to confirm these numbers before a pilot.
+I couldn't get two people to review answers, so as a stand-in a different model, DeepSeek, used only
+for evaluation, graded every one of the sixty-three answers the system sent: is every sentence backed by
+its source, does it answer the question asked, does it promise anything it shouldn't. It found no
+unsupported sentences and no forbidden promises, and it judged ninety per cent of answers to fully
+answer the question. One gap to flag: answers to non-fluent customers fully answered the question
+eighty per cent of the time against ninety-four for fluent ones. It's a few tickets, but it's the
+first thing I'd want people to check before a pilot.
 
 **SHOW:** Scroll to Governance.
 
@@ -323,23 +326,32 @@ worse than fluent ones. I've reported the gaps rather than smoothed them over."
 
 ---
 
-## 7. What I would do next (18:00 to 20:00)
+## 7. What I changed, and what I would do next (18:00 to 20:00)
 
-**SHOW:** `docs/workbooks/05_revision_log.md`, then you on camera for the close.
+**SHOW:** `docs/decisions.md` section 8, then `docs/workbooks/05_revision_log.md`.
 
 **SAY:**
 "My requirements changed during the build, and the revision log records each change with its trigger.
-The biggest three:
 
-I'd assumed urgency could be predicted and used to prioritise the queue. It can't be, from the text
-alone, so I took it out of routing.
+The biggest change came from my first free-model run. It answered only seventy-two per cent and missed
+six tickets it should have answered. I traced each one. Two had been drafted from a single section of
+the right article, without its resolution steps, so now the model sees the whole article. Two were the
+free model running out of reply tokens: it's a reasoning model, and its hidden reasoning was using up
+the limit, so some replies were cut off mid-sentence and some came back empty. I raised the limit and
+added a second free model as a fallback. And I tightened the prompt so the first sentence answers the
+customer's main question. That recovered five of the six, raised fully-complete answers from seventy-eight
+to ninety per cent, and narrowed the largest fairness gap from thirty-one points to twenty.
 
-I'd assumed the first-contact resolution figure would be a clean measure. It isn't, because of the
-label ceiling, so I now report a raw and a conservative figure side by side.
+I also tried three ideas for the routing itself: a reranker, a vote of similar past tickets and a
+threshold per topic. I measured each with cross-validation on the development tickets, never on the
+validation set, and rejected all three. None of them beat the existing rules without widening a fairness
+gap, because the labels disagree with themselves. I'd rather report that than ship a change that only
+looks better.
 
-And I'd planned around the model suggested in the setup guide, which isn't actually free on
-OpenRouter. The free model I moved to cut its replies short until I raised the length limit, and its
-replies sometimes needed a repair step to get the format right.
+Two earlier changes matter too. I'd assumed urgency could be predicted and used to prioritise the queue.
+It can't be, from the text alone, so I took it out of routing. And I'd assumed the first-contact
+resolution figure would be a clean measure. It isn't, because of the label ceiling, so I report a raw and
+a conservative figure side by side.
 
 What I'd do next, in order: find out with CloudServe what those 'escalate despite identical wording'
 tickets have in common; put a human review of fifty answers in place to measure hallucination
@@ -360,10 +372,13 @@ Thank you."
 
 ## Where the numbers come from
 
-Every figure in sections 5 and 6 is from `evaluation/results/validation_free_model_v2/metrics.md`
+Every figure in sections 5 and 6 is from `evaluation/results/validation_free_model_v3/metrics.md`
 (free model `nvidia/nemotron-3.5-super-vl:free`, 22 November 2026, 80 validation tickets, after the
-empty-reply fix), except latency, which is from the uncached run in `evaluation/results/validation_free_model/`.
-The judge figures are in `evaluation/results/judge_validation/judge_report.md`. The paid-model
-comparison is `evaluation/results/validation/metrics.md` (`deepseek-chat`, 17 November). Discovery
-figures are from `python -m evaluation.discovery`. If you rerun on another model before recording,
-read the figures from that run's report instead.
+improvement round), except latency, which is from the identical run with the cache switched off in
+`evaluation/results/validation_free_model_v3_uncached/`. The judge figures are in
+`evaluation/results/judge_validation_v3/judge_report.md`. The first free-model run, before the
+improvements, is `evaluation/results/validation_free_model_v2/`. The cross-validated routing changes are
+in `evaluation/results/cv/cv_report.md` (`python -m evaluation.cv`). The paid-model comparison is
+`evaluation/results/validation/metrics.md` (`deepseek-chat`, 17 November). Discovery figures are from
+`python -m evaluation.discovery`. If you rerun on another model before recording, read the figures from
+that run's report instead.

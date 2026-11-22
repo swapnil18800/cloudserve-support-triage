@@ -106,3 +106,40 @@ hallucination rate.
   the classifier and retrieval, so it still works when the model provider is down.
 - Any learning from past agent replies. The tier-two engineer warned that private snippet files
   contain outdated answers; only reviewed documentation is used.
+
+## 8. The improvement round: what cross-validation kept and rejected
+
+After the first free-model results, `docs/improvement_prd.md` proposed changes aimed at the weakest
+results: answers sent to tickets the labels say should escalate, fairness gaps, partial answers and
+urgency. Every routing change was measured with `python -m evaluation.cv`: five folds over the 500
+development tickets, the classifier retrained on four folds, any threshold chosen on those four folds
+only, scored on the fifth. The validation tickets were not used to choose anything. A change was
+kept only if it helped and widened no fairness gap by more than two points.
+
+| Variant | Routing agreement | Answered and labelled answer | False auto | Missed answerable | Largest gap change | Kept? |
+|---|---|---|---|---|---|---|
+| Existing rules | 78.0% | 59.6% | 97 | 13 | — | baseline |
+| F1 cross-encoder reranker (`ms-marco-MiniLM-L-6-v2`) | 78.2% | 60.4% | 100 | 9 | tier +1.8, fluency +2.0 | No: training folds chose the lowest threshold, so it filters nothing and only adds latency |
+| F2 vote of the 10 most similar past tickets | 78.0% | 58.6% | 92 | 18 | all narrower | No: no gain in agreement, and its threshold swung between 0.5 and "never" across folds |
+| F3 relevance threshold per intent | 80.4% | 57.6% | 75 | 23 | tier +2.9 | No: the gain comes from escalating more, and the tier gap widened past the two-point limit |
+| F5 predicted topic added to short chat queries | 78.4% | 60.0% | 97 | 11 | fluency +0.6, tier +0.6 | Yes |
+| F6 urgency with tier, channel and urgent-word features | urgency 51.4% against 49.8% (majority class 45.2%) | — | — | — | — | Yes (urgency is still reported, not routed on) |
+
+The reason the routing ideas fail is the one in section 1: 35 of the 216 distinct ticket bodies
+carry both labels, so no signal in the text can separate them. A vote of past tickets is a good
+idea where history is consistent; here it mostly reproduces the disagreement.
+
+What did improve results was on the generation side, measured on the full validation run:
+
+- **The token limit.** The free model is a reasoning model, and its hidden reasoning counts
+  against `max_tokens`. At 1,500, replies were cut off mid-JSON (reported as format errors) or came
+  back empty. The limit is now 4,000 (`LLM_MAX_TOKENS`), and a reply stopped by the limit is never cached.
+- **Full-article context.** The relevance threshold still decides whether a ticket has documentation
+  and routing uses only the matched sections, but the model now sees every section of the top two
+  matched articles (`CONTEXT_ARTICLES`). Before, a ticket that matched only an article's Notes was
+  drafted without its Resolution steps.
+- **A fallback free model.** When the main model fails or replies in the wrong shape twice,
+  `nvidia/nemotron-3.5-lightning:free` is tried once. Its draft goes through every guardrail.
+- **Prompt PR-01 v2.0.** Answer the main question first; decline only when the passages are about a
+  different problem or need account information.
+

@@ -40,3 +40,10 @@ def test_broken_model_gets_the_fallback_not_an_exception(monkeypatch):
     result = run("anything")
     assert result.fallback is True
     assert "model file missing" in result.error
+
+
+def test_urgency_uses_plan_and_channel_without_failing_on_unknowns():
+    from src.classify import classify
+
+    result = classify("Production is down for all users", tier="mystery", channel="carrier_pigeon")
+    assert result.urgency in {"low", "medium", "high", "critical"}

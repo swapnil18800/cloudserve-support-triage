@@ -22,7 +22,6 @@ from src import config
 from src.ingest import Ticket
 from src.retrieve import Passage
 
-PROMPT_FILE = config.ROOT / "prompts" / "build" / "answer_v1.md"
 
 AUTOMATED_NOTICE = (
     "This is an automated answer drafted from CloudServe's support documentation. "
@@ -31,7 +30,8 @@ AUTOMATED_NOTICE = (
 CLOSING = "If this does not solve it, reply to this message and a support engineer will pick it up with this context."
 
 # Counters for the metrics report.
-STATS = {"calls": 0, "cache_hits": 0, "retries": 0, "failures": 0, "format_repairs": 0, "empty_replies": 0}
+STATS = {"calls": 0, "cache_hits": 0, "retries": 0, "failures": 0, "format_repairs": 0, "empty_replies": 0,
+         "truncated_replies": 0, "fallbacks": 0, "fallback_answers": 0}
 
 REPAIR_MESSAGE = (
     "That reply was not in the required shape. Reply again with one JSON object only. "
@@ -69,19 +69,20 @@ def build_messages(ticket: Ticket, passages: list[Passage]) -> list[dict]:
         "</ticket>"
     )
     return [
-        {"role": "system", "content": PROMPT_FILE.read_text(encoding="utf-8")},
+        {"role": "system", "content": config.PROMPT_FILE.read_text(encoding="utf-8")},
         {"role": "user", "content": user},
     ]
 
 
-def _cache_file(messages: list[dict]):
-    key = hashlib.sha256(json.dumps([config.MODEL_NAME, messages], sort_keys=True).encode("utf-8")).hexdigest()
+def _cache_file(messages: list[dict], model: Optional[str] = None):
+    key = hashlib.sha256(json.dumps([model or config.MODEL_NAME, messages], sort_keys=True).encode("utf-8")).hexdigest()
     return config.LLM_CACHE_DIR / f"{key}.json"
 
 
-def call_llm(messages: list[dict]) -> str:
+def call_llm(messages: list[dict], model: Optional[str] = None) -> str:
     """One chat completion, with disk cache and retry. Raises LLMUnavailable."""
-    cache = _cache_file(messages)
+    model = model or config.MODEL_NAME
+    cache = _cache_file(messages, model)
     if config.LLM_CACHE_ENABLED and cache.exists():
         STATS["cache_hits"] += 1
         return json.loads(cache.read_text(encoding="utf-8"))["content"]
@@ -106,18 +107,22 @@ def call_llm(messages: list[dict]) -> str:
         try:
             STATS["calls"] += 1
             response = client.chat.completions.create(
-                model=config.MODEL_NAME, messages=messages, temperature=0, max_tokens=1500
+                model=model, messages=messages, temperature=0, max_tokens=config.LLM_MAX_TOKENS
             )
-            content = response.choices[0].message.content or ""
+            choice = response.choices[0]
+            content = choice.message.content or ""
+            truncated = getattr(choice, "finish_reason", None) == "length"
+            if truncated:
+                STATS["truncated_replies"] += 1
             if not content.strip():
                 # Free-tier providers sometimes return an empty reply. Retry it like a
                 # rate limit, and never cache it, or every rerun would replay the failure.
                 STATS["empty_replies"] += 1
                 last_error = "the provider returned an empty reply"
                 continue
-            if config.LLM_CACHE_ENABLED:
+            if config.LLM_CACHE_ENABLED and not truncated:  # a cut-off reply is never replayed
                 config.LLM_CACHE_DIR.mkdir(parents=True, exist_ok=True)
-                cache.write_text(json.dumps({"model": config.MODEL_NAME, "content": content}), encoding="utf-8")
+                cache.write_text(json.dumps({"model": model, "content": content}), encoding="utf-8")
             return content
         except (RateLimitError, APITimeoutError, APIConnectionError) as error:
             last_error = f"{type(error).__name__}: {error}"
@@ -143,24 +148,59 @@ def parse_draft(raw: str) -> Optional[Draft]:
         return None
 
 
-def generate(ticket: Ticket, passages: list[Passage], llm: Optional[Callable[[list[dict]], str]] = None) -> Draft:
-    """Draft an answer. Raises LLMUnavailable; otherwise always returns a Draft.
-
-    `llm` lets tests supply a fake model.
-    """
-    messages = build_messages(ticket, passages)
-    cached = llm is None and config.LLM_CACHE_ENABLED and _cache_file(messages).exists()
-    ask = llm or call_llm
+def _draft_with(ask: Callable[[list[dict]], str], messages: list[dict]) -> Optional[Draft]:
+    """One model: a call, and one repair turn if the reply is not in the agreed shape."""
     raw = ask(messages)
     draft = parse_draft(raw)
     if draft is None:
-        # One repair attempt: show the model its reply and restate the shape.
+        # Show the model its reply and restate the shape.
         STATS["format_repairs"] += 1
         repair = messages + [
             {"role": "assistant", "content": raw or ""},
             {"role": "user", "content": REPAIR_MESSAGE},
         ]
         draft = parse_draft(ask(repair))
+    return draft
+
+
+def generate(
+    ticket: Ticket,
+    passages: list[Passage],
+    llm: Optional[Callable[[list[dict]], str]] = None,
+    fallback_llm: Optional[Callable[[list[dict]], str]] = None,
+) -> Draft:
+    """Draft an answer. Raises LLMUnavailable; otherwise always returns a Draft.
+
+    When the main model cannot be reached or replies in the wrong shape twice,
+    a second free model is tried once (FALLBACK_MODEL_NAME). A fallback can only
+    rescue a draft; the draft still goes through every guardrail. `llm` and
+    `fallback_llm` let tests supply fake models.
+    """
+    messages = build_messages(ticket, passages)
+    cached = llm is None and config.LLM_CACHE_ENABLED and _cache_file(messages).exists()
+    model_used = config.MODEL_NAME
+    error: Optional[LLMUnavailable] = None
+    draft = None
+    try:
+        draft = _draft_with(llm or call_llm, messages)
+    except LLMUnavailable as failure:
+        error = failure
+
+    fallback_model = config.FALLBACK_MODEL_NAME
+    if draft is None and (fallback_llm or (llm is None and fallback_model and fallback_model != config.MODEL_NAME)):
+        STATS["fallbacks"] += 1
+        ask = fallback_llm or (lambda m: call_llm(m, model=fallback_model))
+        try:
+            draft = _draft_with(ask, messages)
+            if draft is not None:
+                model_used = fallback_model or "fallback"
+                STATS["fallback_answers"] += 1
+                cached = False
+        except LLMUnavailable as failure:
+            error = error or failure
+
+    if draft is None and error is not None:
+        raise error
     if draft is None:
         return Draft(
             can_answer=False,
@@ -168,7 +208,7 @@ def generate(ticket: Ticket, passages: list[Passage], llm: Optional[Callable[[li
             missing="The model's reply was not in the required format, even after one retry.",
             model=config.MODEL_NAME,
         )
-    draft.model = config.MODEL_NAME
+    draft.model = model_used
     draft.from_cache = bool(cached)
     if draft.can_answer and not draft.sentences:
         draft.can_answer = False

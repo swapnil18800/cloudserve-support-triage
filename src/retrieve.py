@@ -31,6 +31,7 @@ class Passage(BaseModel):
     section: str
     text: str
     score: float = 0.0
+    expanded: bool = False  # added for context, did not itself clear the threshold
 
 
 def chunk_document(doc: dict) -> list[Passage]:
@@ -122,6 +123,17 @@ def search(text: str, top_k: Optional[int] = None, min_score: Optional[float] = 
     return found
 
 
+def query_for(text: str, channel: str = "", intent: str = "") -> str:
+    """The search query. Short chat tickets have no subject, so the predicted topic is added.
+
+    Cross-validated on the development tickets this recovered two answerable tickets
+    and widened no fairness gap by more than a point (evaluation/cv.py, variant short_query).
+    """
+    if channel == "chat" and intent and len((text or "").split()) < 20:
+        return f"{text}\n{intent.replace('_', ' ')}"
+    return text
+
+
 def doc_ids(passages: list[Passage]) -> list[str]:
     """Article ids in ranked order, without repeats."""
     seen: list[str] = []
@@ -129,3 +141,24 @@ def doc_ids(passages: list[Passage]) -> list[str]:
         if p.doc_id not in seen:
             seen.append(p.doc_id)
     return seen
+
+
+def expand_to_articles(passages: list[Passage], max_articles: Optional[int] = None) -> list[Passage]:
+    """The context the model sees: the matched sections, then the rest of their articles.
+
+    The threshold decides whether there is documentation for a ticket. Once it
+    has, the model needs the whole article: a ticket that matched only an
+    article's Notes or Symptoms section was otherwise drafted without the
+    Resolution steps, and the model rightly said it could not answer. Articles
+    are about 1,100 characters, so this costs little. Only the top
+    `max_articles` articles are expanded.
+    """
+    max_articles = config.CONTEXT_ARTICLES if max_articles is None else max_articles
+    context = list(passages)
+    have = {p.passage_id for p in passages}
+    for doc_id in doc_ids(passages)[:max_articles]:
+        for passage in load_passages().values():
+            if passage.doc_id == doc_id and passage.passage_id not in have:
+                context.append(passage.model_copy(update={"score": 0.0, "expanded": True}))
+                have.add(passage.passage_id)
+    return context

@@ -63,6 +63,12 @@ MODEL_NAME = os.getenv("MODEL_NAME", "nvidia/nemotron-3.5-super-vl:free")
 LLM_TIMEOUT_SECONDS = _float("LLM_TIMEOUT_SECONDS", 30)
 LLM_MAX_RETRIES = _int("LLM_MAX_RETRIES", 3)
 LLM_CACHE_ENABLED = os.getenv("LLM_CACHE_ENABLED", "true").lower() == "true"
+# The free models are reasoning models: their hidden reasoning counts against
+# this limit. At 1,500 some replies were cut off mid-JSON or came back empty.
+LLM_MAX_TOKENS = _int("LLM_MAX_TOKENS", 4000)
+# A second free model, tried once when the main one fails or replies in the
+# wrong shape. Empty string turns the fallback off.
+FALLBACK_MODEL_NAME = os.getenv("FALLBACK_MODEL_NAME", "nvidia/nemotron-3.5-lightning:free")
 
 # --- routing ----------------------------------------------------------------
 # Below this classifier confidence the ticket goes to a person.
@@ -73,6 +79,9 @@ NEVER_AUTO_RISK_THRESHOLD = _float("NEVER_AUTO_RISK_THRESHOLD", 0.10)
 # A passage scoring below this is treated as not relevant and is dropped.
 RELEVANCE_THRESHOLD = _float("RELEVANCE_THRESHOLD", 0.40)
 RETRIEVAL_TOP_K = _int("RETRIEVAL_TOP_K", 5)
+# The model sees every section of the best-matching articles, not only the
+# sections that cleared the threshold. Routing still uses the matched sections.
+CONTEXT_ARTICLES = _int("CONTEXT_ARTICLES", 2)
 
 # Policy: these intents are never answered automatically.
 #   security_incident  - support policy is to escalate every time (interview 2)
@@ -94,7 +103,8 @@ GROUNDING_MIN_OVERLAP = _float("GROUNDING_MIN_OVERLAP", 0.5)
 # --- kill switch ------------------------------------------------------------
 AUTO_RESPOND_ENABLED = os.getenv("AUTO_RESPOND_ENABLED", "true").lower() == "true"
 
-PROMPT_VERSION = "PR-01 v1.0"
+PROMPT_VERSION = "PR-01 v2.0"
+PROMPT_FILE = ROOT / "prompts" / "build" / "answer_v2.md"
 
 
 def auto_respond_allowed() -> bool:
