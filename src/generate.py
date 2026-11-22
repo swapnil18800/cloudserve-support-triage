@@ -31,7 +31,7 @@ AUTOMATED_NOTICE = (
 CLOSING = "If this does not solve it, reply to this message and a support engineer will pick it up with this context."
 
 # Counters for the metrics report.
-STATS = {"calls": 0, "cache_hits": 0, "retries": 0, "failures": 0, "format_repairs": 0}
+STATS = {"calls": 0, "cache_hits": 0, "retries": 0, "failures": 0, "format_repairs": 0, "empty_replies": 0}
 
 REPAIR_MESSAGE = (
     "That reply was not in the required shape. Reply again with one JSON object only. "
@@ -109,6 +109,12 @@ def call_llm(messages: list[dict]) -> str:
                 model=config.MODEL_NAME, messages=messages, temperature=0, max_tokens=1500
             )
             content = response.choices[0].message.content or ""
+            if not content.strip():
+                # Free-tier providers sometimes return an empty reply. Retry it like a
+                # rate limit, and never cache it, or every rerun would replay the failure.
+                STATS["empty_replies"] += 1
+                last_error = "the provider returned an empty reply"
+                continue
             if config.LLM_CACHE_ENABLED:
                 config.LLM_CACHE_DIR.mkdir(parents=True, exist_ok=True)
                 cache.write_text(json.dumps({"model": config.MODEL_NAME, "content": content}), encoding="utf-8")

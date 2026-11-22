@@ -17,8 +17,14 @@ unattended run. All four are in section 4.
    ```
    Wait for `Application startup complete` (about 20 seconds), then open http://localhost:8010.
 3. Make sure the kill switch is released: the header must say "Automatic answers: on".
-4. Open a second terminal in `cloudserve-support/` for the unattended run.
-5. Open these in browser tabs: the demo page, `evaluation/results/validation_free_model/metrics.md` on GitHub (or in your editor), and `docs/architecture.md` on GitHub (the diagrams render there).
+4. Open a second terminal in `cloudserve-support/` for the unattended run, and start monitoring there
+   (Docker must be running; on this Mac that is `colima start`):
+   ```bash
+   docker compose -f monitoring/docker-compose.yml up -d
+   ```
+5. Open these in browser tabs: the demo page, Grafana at http://localhost:3001,
+   `evaluation/results/validation_free_model/metrics.md` and `evaluation/results/judge_validation/judge_report.md`
+   on GitHub (or in your editor), and `docs/architecture.md` on GitHub (the diagrams render there).
 6. Do one test take of 60 seconds and play it back to check audio.
 
 ---
@@ -188,7 +194,7 @@ as quoted data, not instructions, and the commitments guardrail blocks any reply
 been issued, an issue is fixed, or a fix will arrive by a date. Those three phrases come straight from
 the senior agents' list of things a reply must never claim."
 
-### 4d. Resilience and the kill switch (11:45 to 12:30)
+### 4d. Resilience, kill switch and monitoring (11:45 to 12:45)
 
 **SHOW:** Click **Engage kill switch** in the header. Click **Answerable · forum**, then **Process ticket**.
 
@@ -203,7 +209,16 @@ escalates, with its briefing. I'll release it."
 "The same logic covers the model provider going down. With no key at all, every ticket escalates with
 its briefing, and the run still completes. The CI pipeline checks that on every push."
 
-### 4e. The full unattended run (12:30 to 14:00)
+**SHOW:** Switch to the Grafana tab.
+
+**SAY:**
+"And this is what an operator watches. Prometheus scrapes the service every five seconds. You can see
+the tickets I've just processed by channel and outcome, the share answered against escalated,
+latency, and guardrail activations by type. The block you saw a minute ago is here. The confidence
+distribution at the bottom is where drift shows up first: if new kinds of tickets start arriving, the
+classifier's confidence drops before anything else changes."
+
+### 4e. The full unattended run (12:45 to 14:00)
 
 **SHOW:** Second terminal. Run:
 ```bash

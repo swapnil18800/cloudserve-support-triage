@@ -127,3 +127,28 @@ def test_format_repair_recovers_a_bad_first_reply(log):
                     '{"can_answer": true, "sentences": [{"text": "Rate limits apply per organisation.", "citations": ["DOC-API-001#common_causes"]}], "missing": ""}'])
     outcome = process_ticket(RATE_LIMIT_TICKET, log, llm=lambda messages: next(replies))
     assert outcome.final_action == "auto_respond"
+
+
+def test_empty_provider_reply_is_retried_not_cached(monkeypatch, tmp_path):
+    """A blank reply from the provider must not be cached or treated as an answer."""
+    from types import SimpleNamespace
+
+    import openai
+
+    replies = iter(["", '{"can_answer": false, "sentences": [], "missing": "x"}'])
+
+    class FakeClient:
+        def __init__(self, **kwargs):
+            self.chat = SimpleNamespace(completions=SimpleNamespace(create=self.create))
+
+        def create(self, **kwargs):
+            return SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(content=next(replies)))])
+
+    monkeypatch.setattr(openai, "OpenAI", FakeClient)
+    monkeypatch.setattr(config, "LLM_API_KEY", "test-key")
+    monkeypatch.setattr(config, "LLM_CACHE_ENABLED", True)
+    monkeypatch.setattr(config, "LLM_CACHE_DIR", tmp_path)
+    monkeypatch.setattr(generate.time, "sleep", lambda seconds: None)
+    reply = generate.call_llm([{"role": "user", "content": "hi"}])
+    assert reply.startswith("{")
+    assert len(list(tmp_path.glob("*.json"))) == 1
