@@ -4,7 +4,9 @@
 
     GET  /                       demo page: pick a sample ticket and see what happens
     GET  /samples                the sample tickets the demo page offers
+    GET  /passages/{id}          the documentation passage a citation points to
     POST /tickets                process one ticket, returns the outcome
+                                 (?fresh=true asks the model again instead of using a cached reply)
     GET  /health                 is the service up, and is the kill switch on
     GET  /metrics                Prometheus metrics
     POST /kill-switch            {"engaged": true} stops automatic answers at once
@@ -18,7 +20,7 @@ import os
 from contextlib import asynccontextmanager
 from typing import Any
 
-from fastapi import Body, FastAPI
+from fastapi import Body, FastAPI, HTTPException
 from fastapi.responses import FileResponse, Response
 from prometheus_client import CONTENT_TYPE_LATEST, Counter, Histogram, generate_latest
 from pydantic import BaseModel
@@ -26,6 +28,7 @@ from pydantic import BaseModel
 from src import config
 from src.logging_store import DecisionLog
 from src.pipeline import Outcome, process_ticket, warm_up
+from src.retrieve import get_passage
 
 TICKETS = Counter("tickets_processed_total", "Tickets processed", ["channel", "outcome"])
 LATENCY = Histogram("response_seconds", "End to end response time", buckets=(0.05, 0.1, 0.5, 1, 2, 3, 5, 10, 30))
@@ -58,11 +61,23 @@ class KillSwitch(BaseModel):
 STATIC_DIR = config.ROOT / "src" / "static"
 SAMPLES_DIR = config.ROOT / "data" / "samples"
 SAMPLE_LABELS = {
-    "four_channels": "Answerable",
-    "escalation": "Security incident",
-    "guardrail_trigger": "Guardrail trigger",
-    "malformed": "Malformed",
+    "four_channels": "Should be answered",
+    "escalation": "Should escalate",
+    "guardrail_trigger": "Should be blocked",
+    "malformed": "Malformed input",
 }
+
+
+# What each ticket in data/samples/malformed.json demonstrates. The first is a
+# well-formed control ticket already offered under "Should be answered".
+MALFORMED_LABELS = [
+    None,
+    ("Malformed input", "null instead of a ticket"),
+    ("Malformed input", "a bare string instead of a ticket"),
+    ("Malformed input", "chat ticket with an empty body"),
+    ("Malformed input", "unknown channel, control character and emoji"),
+    ("Should escalate", "docs comment: off-topic question, no documentation"),
+]
 
 
 @app.get("/", include_in_schema=False)
@@ -78,9 +93,20 @@ def samples() -> list[dict]:
         path = SAMPLES_DIR / f"{name}.json"
         if not path.exists():
             continue
-        for ticket in json.loads(path.read_text(encoding="utf-8")):
-            channel = ticket.get("channel", "?") if isinstance(ticket, dict) else "not an object"
-            found.append({"group": label, "label": f"{label} · {channel}", "ticket": ticket})
+        for index, ticket in enumerate(json.loads(path.read_text(encoding="utf-8"))):
+            if name == "malformed":
+                if index >= len(MALFORMED_LABELS) or MALFORMED_LABELS[index] is None:
+                    continue
+                group, text = MALFORMED_LABELS[index]
+                found.append({"group": group, "label": text, "ticket": ticket})
+                continue
+            elif isinstance(ticket, dict):
+                channel = str(ticket.get("channel") or "no channel").replace("_", " ")
+                title = str(ticket.get("subject") or ticket.get("body") or "empty ticket").strip()
+                text = f"{channel}: {title[:60]}{'…' if len(title) > 60 else ''}"
+            else:
+                text = f"not a ticket object ({type(ticket).__name__})"
+            found.append({"group": label, "label": text, "ticket": ticket})
     return found
 
 
@@ -94,10 +120,22 @@ def health() -> dict:
     }
 
 
+@app.get("/passages/{passage_id:path}")
+def passage(passage_id: str) -> dict:
+    """Follow a citation: the exact documentation text an answer's [n] points to."""
+    found = get_passage(passage_id)
+    if found is None:
+        raise HTTPException(status_code=404, detail=f"No passage {passage_id} in the documentation.")
+    return found.model_dump(exclude={"score", "expanded"})
+
+
 @app.post("/tickets", response_model=Outcome)
-def submit_ticket(ticket: Any = Body(...)) -> Outcome:
-    """Accepts a ticket in the dataset's JSON shape. Bad input is escalated, not rejected."""
-    outcome = process_ticket(ticket, _log(), _state["count"])
+def submit_ticket(ticket: Any = Body(...), fresh: bool = False) -> Outcome:
+    """Accepts a ticket in the dataset's JSON shape. Bad input is escalated, not rejected.
+
+    `fresh=true` asks the model again even if this exact ticket was answered before.
+    """
+    outcome = process_ticket(ticket, _log(), _state["count"], fresh=fresh)
     _state["count"] += 1
     TICKETS.labels(channel=outcome.channel, outcome=outcome.final_action).inc()
     LATENCY.observe(outcome.latency_seconds)

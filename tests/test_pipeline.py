@@ -185,3 +185,28 @@ def test_cut_off_reply_is_not_cached(monkeypatch, tmp_path):
     monkeypatch.setattr(config, "LLM_CACHE_DIR", tmp_path)
     generate.call_llm([{"role": "user", "content": "hi"}])
     assert list(tmp_path.glob("*.json")) == []
+
+
+def test_fresh_request_does_not_read_the_cache(monkeypatch, tmp_path):
+    """The demo's live mode must ask the model again rather than replay a stored reply."""
+    from types import SimpleNamespace
+
+    import openai
+
+    calls = []
+
+    class FakeClient:
+        def __init__(self, **kwargs):
+            self.chat = SimpleNamespace(completions=SimpleNamespace(create=self.create))
+
+        def create(self, **kwargs):
+            calls.append(1)
+            return SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(content="{}"), finish_reason="stop")])
+
+    monkeypatch.setattr(openai, "OpenAI", FakeClient)
+    monkeypatch.setattr(config, "LLM_API_KEY", "test-key")
+    monkeypatch.setattr(config, "LLM_CACHE_ENABLED", True)
+    monkeypatch.setattr(config, "LLM_CACHE_DIR", tmp_path)
+    generate.call_llm([{"role": "user", "content": "hi"}])
+    generate.call_llm([{"role": "user", "content": "hi"}], use_cache=False)
+    assert len(calls) == 2

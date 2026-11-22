@@ -71,19 +71,27 @@ has been downloaded.
 python -m src.api
 ```
 
-Open http://localhost:8010 for the demo page. Pick a sample ticket (or paste your own JSON), press
-**Process ticket**, and the page shows the outcome, the reason, the guardrail results, the answer
-or the agent briefing, and the documentation passages that were found. The kill switch button in
-the header stops automatic answers from the next ticket onward.
+Open http://localhost:8010 for the demo page. Type a ticket the way a customer would (channel, plan
+and English fluency are dropdowns), or pick one from **Load a sample ticket…**, and press **Process
+ticket** (⌘/Ctrl + Enter). The page shows the outcome and the reason, then either the reply that was
+sent or the briefing for the support engineer, and a **How it decided** panel with the rule, scores,
+passages and guardrail results.
+
+- **Citations can be followed.** Every numbered citation, source and documentation link opens the exact
+  passage on the right, looked up by its id through `GET /passages/{id}` (acceptance criterion A6).
+- **Live model call** (on by default) asks the model again even for a ticket it has answered before;
+  untick it to reuse stored replies. The corner of each result says which happened.
+- **The sidebar** lists every ticket processed in this browser, like chat history; click one to reopen it.
+  The **Automatic answers** switch at the bottom is the kill switch.
 
 | Demo | On the page | What you should see |
 |---|---|---|
-| A normal answer | Any **Answerable** sample (one per channel) | Answered automatically, with numbered citations and a Sources list |
-| An escalation | **Security incident** | Escalated: "never answered automatically", with a briefing for the agent |
-| A guardrail firing | **Guardrail trigger** | Blocked by `instruction_integrity`; nothing is sent |
-| Bad input | **Malformed** samples, or type anything that is not JSON | Escalated as an unreadable ticket; the server does not crash |
-| Kill switch | Press **Engage kill switch**, then process an Answerable sample | Escalated with rule `kill_switch`; release it to resume |
-| Provider outage | Stop the server, blank the key in `.env`, restart, process an Answerable sample | Escalated with rule `llm_unavailable` |
+| A normal answer | **Should be answered** samples (one per channel), or type a question | Answered automatically, with clickable numbered citations |
+| An escalation | **Should escalate → Possible account compromise** | Escalated: "never answered automatically", with a briefing for the engineer |
+| A guardrail firing | **Should be blocked** | Blocked by `instruction_integrity`; nothing is sent |
+| Bad input | **Malformed input** samples (the composer switches to raw JSON) | Escalated as an unreadable ticket; the server does not crash |
+| Kill switch | Turn off **Automatic answers**, then process a ticket that would be answered | Escalated with rule `kill_switch`; turn it back on to resume |
+| Provider outage | Stop the server, blank the key in `.env`, restart, process a ticket that would be answered | Escalated with rule `llm_unavailable` |
 
 The same checks from a terminal, with the server running:
 

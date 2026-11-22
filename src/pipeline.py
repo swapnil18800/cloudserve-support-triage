@@ -62,6 +62,7 @@ class Outcome(BaseModel):
     guardrail_details: dict = Field(default_factory=dict)
     llm_used: bool = False
     model_used: str = ""
+    llm_from_cache: bool = False
     llm_error: str = ""
     latency_seconds: float = 0.0
 
@@ -72,6 +73,7 @@ class State(TypedDict, total=False):
     log: DecisionLog
     llm: Optional[Callable]
     fallback_llm: Optional[Callable]
+    fresh: bool
     ticket: Ticket
     classification: Classification
     passages: list[Passage]
@@ -165,7 +167,8 @@ def generate_node(state: State) -> State:
     passages = state.get("context") or state["passages"]
     sources = [{"doc_id": p.doc_id, "passage_id": p.passage_id, "score": p.score} for p in passages]
     try:
-        draft = generate_stage.generate(ticket, passages, llm=state.get("llm"), fallback_llm=state.get("fallback_llm"))
+        draft = generate_stage.generate(ticket, passages, llm=state.get("llm"), fallback_llm=state.get("fallback_llm"),
+                                         use_cache=not state.get("fresh", False))
     except LLMUnavailable as error:
         reason = f"The language model could not be reached ({error}), so the ticket goes to a person with its context."
         state["log"].record(
@@ -304,11 +307,16 @@ def make_briefing(state: State, action: str, reason: str) -> dict:
 
 
 def process_ticket(
-    raw: Any, log: DecisionLog, position: int = 0, llm: Optional[Callable] = None, fallback_llm: Optional[Callable] = None
+    raw: Any,
+    log: DecisionLog,
+    position: int = 0,
+    llm: Optional[Callable] = None,
+    fallback_llm: Optional[Callable] = None,
+    fresh: bool = False,
 ) -> Outcome:
     """Run one ticket through the whole pipeline. Never raises."""
     started = time.perf_counter()
-    state: State = {"raw": raw, "position": position, "log": log, "llm": llm, "fallback_llm": fallback_llm}
+    state: State = {"raw": raw, "position": position, "log": log, "llm": llm, "fallback_llm": fallback_llm, "fresh": fresh}
     try:
         state = {**state, **_graph().invoke(state)}
         action = state["final_action"]
@@ -369,6 +377,7 @@ def process_ticket(
         guardrail_details={c.name: c.detail for c in all_checks if c.status == guardrails.FAIL},
         llm_used=draft is not None,
         model_used=draft.model if draft else "",
+        llm_from_cache=bool(draft and draft.from_cache),
         llm_error=state.get("llm_error", ""),
         latency_seconds=round(time.perf_counter() - started, 4),
     )

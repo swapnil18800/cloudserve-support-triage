@@ -79,11 +79,15 @@ def _cache_file(messages: list[dict], model: Optional[str] = None):
     return config.LLM_CACHE_DIR / f"{key}.json"
 
 
-def call_llm(messages: list[dict], model: Optional[str] = None) -> str:
-    """One chat completion, with disk cache and retry. Raises LLMUnavailable."""
+def call_llm(messages: list[dict], model: Optional[str] = None, use_cache: bool = True) -> str:
+    """One chat completion, with disk cache and retry. Raises LLMUnavailable.
+
+    `use_cache=False` skips reading the cache (the demo page's "live model call"),
+    but a good reply is still written to it.
+    """
     model = model or config.MODEL_NAME
     cache = _cache_file(messages, model)
-    if config.LLM_CACHE_ENABLED and cache.exists():
+    if use_cache and config.LLM_CACHE_ENABLED and cache.exists():
         STATS["cache_hits"] += 1
         return json.loads(cache.read_text(encoding="utf-8"))["content"]
 
@@ -168,6 +172,7 @@ def generate(
     passages: list[Passage],
     llm: Optional[Callable[[list[dict]], str]] = None,
     fallback_llm: Optional[Callable[[list[dict]], str]] = None,
+    use_cache: bool = True,
 ) -> Draft:
     """Draft an answer. Raises LLMUnavailable; otherwise always returns a Draft.
 
@@ -177,19 +182,19 @@ def generate(
     `fallback_llm` let tests supply fake models.
     """
     messages = build_messages(ticket, passages)
-    cached = llm is None and config.LLM_CACHE_ENABLED and _cache_file(messages).exists()
+    cached = llm is None and use_cache and config.LLM_CACHE_ENABLED and _cache_file(messages).exists()
     model_used = config.MODEL_NAME
     error: Optional[LLMUnavailable] = None
     draft = None
     try:
-        draft = _draft_with(llm or call_llm, messages)
+        draft = _draft_with(llm or (lambda m: call_llm(m, use_cache=use_cache)), messages)
     except LLMUnavailable as failure:
         error = failure
 
     fallback_model = config.FALLBACK_MODEL_NAME
     if draft is None and (fallback_llm or (llm is None and fallback_model and fallback_model != config.MODEL_NAME)):
         STATS["fallbacks"] += 1
-        ask = fallback_llm or (lambda m: call_llm(m, model=fallback_model))
+        ask = fallback_llm or (lambda m: call_llm(m, model=fallback_model, use_cache=use_cache))
         try:
             draft = _draft_with(ask, messages)
             if draft is not None:

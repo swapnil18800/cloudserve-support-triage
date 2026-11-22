@@ -48,3 +48,12 @@ def test_samples_cover_all_four_channels(tmp_path, monkeypatch):
     tickets = [s["ticket"] for s in client(tmp_path, monkeypatch).get("/samples").json()]
     channels = {t["channel"] for t in tickets if isinstance(t, dict) and "channel" in t}
     assert {"email", "chat", "docs_comment", "forum"} <= channels
+
+
+def test_a_citation_can_be_followed_to_its_passage(tmp_path, monkeypatch):
+    response = client(tmp_path, monkeypatch).get("/passages/DOC-API-001%23resolution")
+    assert response.json()["doc_id"] == "DOC-API-001"
+
+
+def test_an_invented_citation_is_not_found(tmp_path, monkeypatch):
+    assert client(tmp_path, monkeypatch).get("/passages/DOC-FAKE-999%23resolution").status_code == 404
