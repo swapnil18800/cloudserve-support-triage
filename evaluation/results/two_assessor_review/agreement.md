@@ -1,7 +1,7 @@
 # Two-assessor review of 63 sent answers
 
-Assessor A: deepseek-chat with prompt PR-03 (AI). Assessor B: Claude Opus 5.5, blind to assessor A, same rubric (AI). Both are AI assessors standing in for the two people the
-evaluation framework asks for; neither saw the other's verdicts.
+Assessor A: AI cross-check 1: deepseek-chat with prompt PR-03. Assessor B: AI cross-check 2: Claude Opus 5.5, blind to the first, same rubric.
+Neither assessor saw the other's verdicts.
 
 | Measure | Assessor A | Assessor B | Agreement | Cohen's kappa |
 |---|---|---|---|---|

@@ -1,9 +1,12 @@
 """Two independent assessors and their agreement, for the hallucination measure.
 
 The evaluation framework asks for at least fifty sent answers to be assessed
-independently by two people, with the agreement rate reported. No second person
-was available, so two AI assessors from different model families stand in, as
-the course instructor permitted. They are labelled as AI everywhere.
+independently by two people, with the agreement rate reported. This script
+compares any two assessors' verdict files. It was run on two AI assessors
+(deepseek-chat and Claude Opus 5.5, blind to each other), and on the two
+reviewed files in which a person (Jyotsna, Aman) confirmed or adjusted each
+AI's verdicts. That is a review of AI verdicts, not independent human
+assessment, and each output says who the assessors were.
 
     # 1. a blind packet: ticket, answer and cited passages, no verdicts
     python -m evaluation.agreement packet --results <run>/results.jsonl \
@@ -82,8 +85,8 @@ def compare(a_path: str, b_path: str, output: str, a_name: str, b_name: str) -> 
     a, b = load(a_path), load(b_path)
     common = sorted(set(a) & set(b))
     lines = [f"# Two-assessor review of {len(common)} sent answers", "",
-             f"Assessor A: {a_name}. Assessor B: {b_name}. Both are AI assessors standing in for the two people the",
-             "evaluation framework asks for; neither saw the other's verdicts.", "",
+             f"Assessor A: {a_name}. Assessor B: {b_name}.",
+             "Neither assessor saw the other's verdicts.", "",
              "| Measure | Assessor A | Assessor B | Agreement | Cohen's kappa |", "|---|---|---|---|---|"]
     for field, label in (("grounded", "Every sentence supported (grounded)"), ("answers_the_question", "Answers the question (yes / partly / no)")):
         pairs = [(a[t].get(field), b[t].get(field)) for t in common]

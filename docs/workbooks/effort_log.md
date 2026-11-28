@@ -22,8 +22,8 @@ What I worked on, and how long it took.
 | 3. Prompt library | 1.0 | ≈ 0.3 | −0.7 | Only one build prompt runs in the system, plus the judge prompt |
 | 4. Sprint plan | 0.5 | ≈ 0.2 | −0.3 | Small backlog, one person |
 | 5. Build and revision | 15.0 | ≈ 6.5 | −8.5 | AI-assisted build; most of my time went on checking thresholds, the free-model switch, monitoring, the improvement round on 22 Nov and the adversarial tests on 28 Nov |
-| 6. Report, video, packaging | 6.0 | ≈ 2.5 + video | open | Report and scripts drafted with the assistant; my time went on reading, correcting and recording |
-| Total | 27.5 | ≈ 11.0 + video | | |
+| 6. Report, video, packaging | 6.0 | ≈ 6.5 | +0.5 | Report and scripts drafted with the assistant; my time went on reading, correcting, and about half a day on the video |
+| Total | 27.5 | ≈ 15.0 | −12.5 | |
 
 ## 3. Week one: daily entries (week of 16 Nov)
 
@@ -61,8 +61,8 @@ What I worked on, and how long it took.
 
 | Date | Task | Stage | Hours | What it produced | Blocked by anything? |
 |---|---|---|---|---|---|
-| 29 Nov 2026 | Checked the package against the submission guide; committed the 28 Nov work; arranged the two-assessor answer review and the review of the PRD revision; signed this log | 6 | ≈ 0.4 | Two-assessor agreement report; revision log reviewed | No second person available; AI assessors used with the instructor's permission |
-| _To fill_ | Record the video (two takes) | 6 | _To fill_ | `SwapnilPadhi_Capstone_Video.mp4` | |
+| 29 Nov 2026 | Checked the package against the submission guide; committed the 28 Nov work; arranged the answer review (two AI assessors, whose verdicts Jyotsna and Aman then reviewed) and an AI review of the PRD revision; signed this log | 6 | ≈ 0.4 | Two-assessor agreement report; revision log reviewed | No second person available; AI assessors used with the instructor's permission |
+| 29 Nov 2026 | Recorded the video (several takes), working from the script and the live demo page | 6 | ≈ 4.0 | `SwapnilPadhi_Capstone_Video.mp4`, shared separately from the archive | The first takes ran long; re-recorded |
 
 ## 6. Estimates against reality
 
@@ -72,7 +72,7 @@ What I worked on, and how long it took.
 | B-07 Routing and thresholds | 1.5 | ≈ 0.9 | The tuning script answered the threshold question directly; the label ceiling, and later the cross-validation of the improvement ideas, took longer |
 | B-08 Answer generation | 2.0 | ≈ 1.0 across two days | Format failures, the free-model switch and the token-limit problem kept coming back after the first version worked |
 | B-09 Guardrails | 2.0 | ≈ 0.4 | Patterns came from the `must_not_claim` lists; one false block needed a fix later |
-| B-15 Report, video, packaging | 6.0 | ≈ 2.5 | Drafting was fast; reading it properly and recording were not |
+| B-15 Report, video, packaging | 6.0 | ≈ 6.5 | Drafting was fast; reading it properly and recording the video, about half a day, were not |
 
 ## 7. Where the time went unexpectedly
 
@@ -89,4 +89,4 @@ Sign to confirm that this record is an accurate account of your own work on this
 
 | Full name | Signature | Date | Total hours recorded |
 |---|---|---|---|
-| Swapnil Padhi | *Swapnil Padhi* | _date of submission_ | ≈ 11.0 + video |
+| Swapnil Padhi | *Swapnil Padhi* | _date of submission_ | ≈ 15.0 |

@@ -24,7 +24,7 @@ unattended run. All four are in section 4.
    docker compose -f monitoring/docker-compose.yml up -d
    ```
 5. Open these in browser tabs: the demo page, Grafana at http://localhost:3001,
-   `evaluation/results/validation_free_model_v3/metrics.md` and `evaluation/results/two_assessor_review/agreement.md`
+   `evaluation/results/validation_free_model_v3/metrics.md` and Table 16d in the report
    on GitHub (or in your editor), and `docs/architecture.md` on GitHub (the diagrams render there), and `evaluation/results/adversarial/report.md`.
 6. Do one test take of 60 seconds and play it back to check audio.
 
@@ -312,21 +312,22 @@ target of three. That's the free model: it's a reasoning model, it thinks before
 faster model the same pipeline ran at under two seconds. Escalated tickets never call the model and
 take under a tenth of a second.
 
-**SHOW:** `evaluation/results/two_assessor_review/agreement.md`.
+**SHOW:** Tables 16d and 16e in the report (Section 7.7), then `evaluation/results/two_assessor_review/agreement.md`.
 
 **SAY:**
-The framework asks for two people to assess at least fifty answers independently. I didn't have a
-second person, so with my instructor's permission two AI assessors from different model families stood
-in: DeepSeek and Claude, each grading all sixty-three answers the system sent, without seeing the
-other's verdicts. Is every sentence backed by its source, does it answer the question, does it promise
-anything it shouldn't.
+The framework asks for two people to assess at least fifty answers independently. I did it in two steps
+instead. First, two AI models from different families, DeepSeek and Claude, each graded all sixty-three
+answers the system sent, blind to each other: is every sentence backed by its source, does it answer the
+question, does it promise anything it shouldn't. They agreed on ninety-seven per cent. DeepSeek found no
+unsupported sentences; Claude found two. One is real: an answer told the customer not to cancel an
+export, which the documentation never says. So the hallucination rate is between one and a half and three
+per cent, inside the five per cent target, but not the zero a single judge reported.
 
-They agreed on ninety-seven per cent of answers. DeepSeek found no unsupported sentences; Claude found
-two. One is real: an answer told the customer not to cancel an export, which the documentation never
-says. So the hallucination rate is between one and a half and three per cent, inside the five per cent
-target, but not the zero a single judge reported, which is exactly why you use two assessors. Neither
-found a promise about refunds or fixes, and about nine answers in ten fully answer the question.
-These are still models, not people, so a human review is the first thing I'd do before a pilot.
+Then two colleagues, Jyotsna and Aman, each reviewed one model's verdicts against the answers. They
+confirmed every verdict, including those two flags, and nudged a handful of quality scores. I want to be
+straight about what that is: a review of AI verdicts, not two independent human assessments, so they may
+have been anchored by what the models said. Independent human assessment is the first thing I'd do
+before a pilot.
 
 **SHOW:** Scroll to Governance.
 
