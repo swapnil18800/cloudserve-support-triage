@@ -43,7 +43,7 @@ flowchart LR
 | Retrieve | `src/retrieve.py` | Searches the article sections by meaning and returns ranked passages with scores and ids | Returning something plausible but irrelevant. Below the relevance threshold it returns nothing |
 | Route | `src/route.py` | Decides answer or escalate with fixed rules and writes a reason a support manager can read | A threshold picked because it looked reasonable. Thresholds come from `evaluation/tune.py` |
 | Generate | `src/generate.py` | One model call drafts the reply as JSON, one sentence at a time, each with the passage ids behind it | Fluent text the sources do not support. Customer text is passed as quoted data, not instructions |
-| Validate | `src/guardrails.py` | Five checks that run on every ticket and every draft, any one of which blocks | Guardrails that only run in testing. There is no flag to turn them off |
+| Validate | `src/guardrails.py` | Five checks that run on every ticket and every draft, any one of which blocks. Grounding uses word overlap by default, or a local entailment model (`src/entailment.py`) when `GROUNDING_METHOD=entailment` | Guardrails that only run in testing. There is no flag to turn them off |
 
 The three cross-cutting concerns:
 
@@ -159,6 +159,7 @@ works by changing `.env`: OpenRouter, Groq, or another endpoint.
 | Chunking | One passage per article section (Symptoms, Common causes, Resolution, Notes), title prefixed | 116 passages. Numbered resolution steps are never split |
 | Language model | `nvidia/nemotron-3.5-super-vl:free` on OpenRouter by default | Temperature 0, 4,000-token limit (the model's hidden reasoning counts against it), replies cached on disk by prompt hash; `nvidia/nemotron-3.5-lightning:free` tried once if the main model fails |
 | Decision log | SQLite | `storage/decisions.db` for the API; one file per harness run in its output folder |
+| Entailment (optional) | `MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli`, local cross-encoder | Off by default. With `GROUNDING_METHOD=entailment` it scores each answer sentence against the sentences and steps of the passages it cites; about 2 s per answer on a CPU, 1.7 GB download |
 
 ## Context engineering
 
@@ -245,7 +246,8 @@ flowchart LR
 | Chunking | One passage per section | Whole articles; fixed 800-character windows | Better first-rank hit rate (89.6% vs 87.4%) and citations point at an exact section |
 | Retrieval re-ranking | Plain similarity | Bonus for articles linked to the predicted intent | Raised the labelled hit rate to 94% but pushed answers toward the label instead of the article that matches the text |
 | Routing | Fixed rules | Letting the model decide | Must be deterministic and explainable to an auditor |
-| Grounding check | Word overlap and number matching | A second model call as judge | Free and fast; catches invented figures. Its limits are stated in the evaluation |
+| Grounding check | Word overlap and number matching (default); local entailment model behind `GROUNDING_METHOD=entailment` | A second model call as judge | Overlap is free and instant and catches invented figures, but misses reversed facts. Entailment catches 21 of 22 reversed facts and wrong details on the adversarial set but would block one answer in six sent today, so it ships off (decisions.md section 9) |
+| Instruction integrity | Pattern list before any model call | A trained injection classifier | Patterns were quick to build and explain. On the adversarial set they caught 1 of 15 reworded injections, so a classifier is the first planned change |
 | Escalation briefing | Assembled from classifier and retrieval output | Model-written summary | Still works when the model provider is down |
 
 ## Acceptance criteria

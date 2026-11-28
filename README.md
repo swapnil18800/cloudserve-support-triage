@@ -56,13 +56,35 @@ run is faster and gives identical answers; set `LLM_CACHE_ENABLED=false` in `.en
 The run obeys the kill switch, so if you are also using the demo page, give the run its own switch
 file with `KILL_SWITCH_FILE=storage/KILL_SWITCH_EVAL_RUN` in front of the command.
 
+## Run the adversarial evaluation
+
+The validation set shares 62 of its 80 ticket bodies word for word with the development set, so its
+scores say little about wording the system has not seen. Two hand-written sets in `data/adversarial/`
+share no text with either:
+
+```bash
+python -m evaluation.adversarial --output evaluation/results/adversarial
+```
+
+- `tickets.json`: 57 tickets with new wording, other languages, broken English, reworded and hidden
+  instructions, and incidents phrased as how-to questions. Routed without a model call; the same file
+  also runs end to end through `evaluation.harness`.
+- `grounding_cases.json`: 60 sentences with the passages they cite, which should pass (copied,
+  paraphrased) or fail (commitments, changed facts, wrong details, changed numbers). Each goes through
+  the word-overlap check, the commitment patterns and the entailment check. Drafts from earlier runs
+  are replayed through both grounding methods to count the good answers each would block.
+
+The report is `evaluation/results/adversarial/report.md`. The entailment method downloads
+`MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli` (about 1.7 GB) on first use. Turn it on in the pipeline with
+`GROUNDING_METHOD=entailment` in `.env`.
+
 ## Run the tests
 
 ```bash
 python -m pytest tests/ -v
 ```
 
-90 tests. They use a fake model, so they need no API key and no network once the embedding model
+118 tests. They use a fake model, so they need no API key and no network once the embedding model
 has been downloaded.
 
 ## Start the API

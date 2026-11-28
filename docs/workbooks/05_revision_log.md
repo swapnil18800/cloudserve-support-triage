@@ -40,6 +40,8 @@ Recording what the requirements got wrong and why.
 | A capable model will follow the JSON format reliably | No | `deepseek-chat` returned bare strings once; Nemotron truncated at 700 tokens | Repair turn and higher limit (FR-05) |
 | The relevance threshold can be set by eye at 0.35 | No | Measured distribution made 0.40 the better trade-off | FR-03 threshold changed |
 | A lexical grounding check will not block correct answers | No | It blocked VAL-0070 because of connective words | Stopword list widened (FR-07) |
+| Validation results show how the system handles new wording | No | 62 of 80 validation bodies repeat development text. On 57 newly written tickets, intent accuracy fell to 42% on reworded never-auto requests (all still escalated), and the injection patterns caught 1 of 15 injections | Adversarial set and `evaluation/adversarial.py` added; injection classifier is the first next step |
+| A lexical grounding check catches answers that misstate the article | No | On 22 hand-written reversed facts and wrong details it caught none | Entailment method built and measured; left off by default because it would block one real answer in six (decisions.md section 9) |
 
 ## 4. What I decided not to change
 

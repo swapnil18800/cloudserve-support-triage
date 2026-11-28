@@ -18,6 +18,8 @@ def isolated_storage(tmp_path, monkeypatch):
     monkeypatch.setattr(config, "LLM_CACHE_ENABLED", False)
     monkeypatch.setattr(config, "KILL_SWITCH_FILE", tmp_path / "KILL_SWITCH")
     monkeypatch.setattr(config, "AUTO_RESPOND_ENABLED", True)
+    # A developer's .env must not switch tests onto the downloaded inference model.
+    monkeypatch.setattr(config, "GROUNDING_METHOD", "overlap")
 
 
 @pytest.fixture

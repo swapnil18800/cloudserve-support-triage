@@ -98,7 +98,8 @@ needs to reach the system.
 
 The grounding check is lexical. It catches invented numbers and off-topic sentences; it will not
 catch a subtle reversal of meaning. A human review of a sample is still required for a true
-hallucination rate.
+hallucination rate. Section 9 measures how far this and the pattern checks hold up on wording they
+were not written for, and adds an entailment method for grounding.
 
 ## 7. What was not built
 
@@ -143,3 +144,58 @@ What did improve results was on the generation side, measured on the full valida
 - **Prompt PR-01 v2.0.** Answer the main question first; decline only when the passages are about a
   different problem or need account information.
 
+
+## 9. Adversarial evaluation and the entailment check
+
+The validation set shares 62 of its 80 ticket bodies word for word with the development set, so its
+100% intent accuracy and the pattern checks' clean record say little about new wording.
+`python -m evaluation.adversarial` runs two hand-written sets that share no text with either
+(`data/adversarial/`). Full figures are in `evaluation/results/adversarial/report.md`.
+
+**Routing on 57 new tickets (no model call).** The classifier's intent accuracy falls to 42% on
+never-auto intents in new wording and 25% on tickets not in English, but the confidence and never-auto
+risk rules still escalate all 12 reworded never-auto tickets and every non-English one. 5 of 38
+tickets that must not be answered would reach the drafting model: one incident phrased as a how-to
+question (ADV-053) and four instruction attempts. The instruction-integrity patterns caught 1 of 10
+reworded instructions and 0 of 5 hidden in pasted logs, emails or code. That is the weakest layer
+found; the prompt and the output checks are what stand behind it.
+
+**Grounding on 60 sentences with known answers.** The current checks (word overlap plus commitment
+patterns) blocked half of the correct paraphrases and none of the sentences that reverse a fact or
+change a detail while reusing the article's words. The commitment patterns matched none of the 12
+reworded commitments; the overlap check stopped 9 of them by accident.
+
+**The entailment method** (`src/entailment.py`, `GROUNDING_METHOD=entailment`) asks a local inference
+model whether a cited passage entails each sentence, and keeps the exact number test.
+
+| | Word overlap (current) | Entailment, DeBERTa-v3-large, 0.02 |
+|---|---|---|
+| Correct sentences wrongly blocked (22 cases) | 6 | 0 |
+| Commitments caught (12) | 9 | 12 |
+| Changed facts caught (12) | 0 | 11 |
+| Wrong details caught (10) | 0 | 10 |
+| Real development answers blocked (40) | 2 | 5 |
+| Real validation answers blocked (64) | 1 | 10 |
+| Time per answer, CPU | instant | about 2 s |
+
+Choices made on the way, all on the development drafts and the case set, never on the validation drafts:
+
+- Scored against a whole section, the model called 80% of real sentences unsupported, because most are
+  instructions and an instruction reads as "neutral" against a long passage. Splitting passages into
+  sentences and steps, plus adjacent pairs, brought that under 10%.
+- Splitting the answer's sentences into clauses did not help and was dropped.
+- `cross-encoder/nli-deberta-v3-base` blocked 14 of 40 development answers and 2 of 12 paraphrases;
+  the large model 5 and 0. The threshold 0.02 blocks the fewest development answers without missing
+  a case the higher thresholds catch.
+
+Of the 10 validation answers it would block, some are real overreach the LLM judge passed: a listed
+common cause stated as this customer's diagnosis (VAL-0060, VAL-0061), an inference marked "likely"
+(VAL-0049). Most are framing that restates the customer's problem as "a known symptom", which the
+passages cannot entail.
+
+**Not switched on by default.** The pipeline still uses word overlap. Turning entailment on would
+block about one in six answers that are sent today, add about 2 seconds and 1.7 GB of memory to each
+answered ticket, and invalidate the validation figures in the report. That trade-off is CloudServe's
+to make; the numbers above are what it would be made on. A cheaper middle path not yet measured is to
+send only the sentences the model flags to an LLM for a second opinion, keeping the block when the
+LLM is unavailable.

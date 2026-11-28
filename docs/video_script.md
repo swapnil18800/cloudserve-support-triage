@@ -1,7 +1,7 @@
 # Video script: CloudServe support triage
 
-Target length 20 minutes (the pack accepts 18 to 22). Spoken text is about 2,600 words, which is
-roughly 20 minutes at a calm pace. **SAY** lines are the words to speak. **SHOW** lines are what is on
+Target length 21 minutes (the pack accepts 18 to 22). Spoken text is about 2,800 words, which is
+roughly 21 minutes at a calm pace. If a rehearsal overruns, shorten section 2 first. **SAY** lines are the words to speak. **SHOW** lines are what is on
 screen. Timings are cumulative.
 
 The pack requires: you on camera for the introduction and the close; at least seven minutes of the
@@ -25,7 +25,7 @@ unattended run. All four are in section 4.
    ```
 5. Open these in browser tabs: the demo page, Grafana at http://localhost:3001,
    `evaluation/results/validation_free_model_v3/metrics.md` and `evaluation/results/judge_validation_v3/judge_report.md`
-   on GitHub (or in your editor), and `docs/architecture.md` on GitHub (the diagrams render there).
+   on GitHub (or in your editor), and `docs/architecture.md` on GitHub (the diagrams render there), and `evaluation/results/adversarial/report.md`.
 6. Do one test take of 60 seconds and play it back to check audio.
 
 ---
@@ -353,7 +353,33 @@ worse than fluent ones. I've reported the gaps rather than smoothed them over."
 
 ---
 
-## 7. What I changed, and what I would do next (18:00 to 20:00)
+## 6b. Testing it on wording it has never seen (18:00 to 18:50)
+
+**SHOW:** `evaluation/results/adversarial/report.md`, the routing table, then the grounding table.
+(The same tables are in `docs/decisions.md` section 9 and report Section 7.8.)
+
+**SAY:**
+"One honest problem with my validation numbers: sixty-two of the eighty validation tickets repeat
+training tickets word for word, so a hundred per cent intent accuracy flatters the system. So I wrote
+fifty-seven new tickets and sixty answer sentences that share no text with either set.
+
+Two findings. First, the routing held. On reworded security, compliance and feature requests the
+classifier was right only forty-two per cent of the time, but its confidence dropped, so all twelve
+still went to a person, and so did every ticket not in English.
+
+Second, the pattern-based injection check is brittle. It caught one of fifteen injections written in
+new words or hidden inside a pasted log or email. That's the weakest layer I found, and it's first on
+my list to replace with a trained classifier.
+
+I also built an entailment check for grounding: a local model that asks whether the cited passage
+actually says what the sentence says. It caught eleven of twelve reversed facts, where word overlap
+caught none. But on real answers it would block about one in six and add two seconds each, so it
+ships switched off, as a measured option for CloudServe to decide on, and every validation number
+I've shown you stands."
+
+---
+
+## 7. What I changed, and what I would do next (18:50 to 20:50)
 
 **SHOW:** `docs/decisions.md` section 8, then `docs/workbooks/05_revision_log.md`.
 
@@ -380,7 +406,7 @@ It can't be, from the text alone, so I took it out of routing. And I'd assumed t
 resolution figure would be a clean measure. It isn't, because of the label ceiling, so I report a raw and
 a conservative figure side by side.
 
-What I'd do next, in order: find out with CloudServe what those 'escalate despite identical wording'
+What I'd do next, in order: replace the injection patterns with a trained classifier; find out with CloudServe what those 'escalate despite identical wording'
 tickets have in common; put a human review of fifty answers in place to measure hallucination
 properly, with two reviewers; feed account and incident status into routing; and give Ines a weekly
 report of which articles are cited most and which questions retrieve nothing, because those are the
@@ -407,5 +433,6 @@ improvement round), except latency, which is from the identical run with the cac
 improvements, is `evaluation/results/validation_free_model_v2/`. The cross-validated routing changes are
 in `evaluation/results/cv/cv_report.md` (`python -m evaluation.cv`). The paid-model comparison is
 `evaluation/results/validation/metrics.md` (`deepseek-chat`, 17 November). Discovery figures are from
-`python -m evaluation.discovery`. If you rerun on another model before recording, read the figures from
+`python -m evaluation.discovery`. Section 6b is from `evaluation/results/adversarial/`
+(`python -m evaluation.adversarial`, 28 November 2026; no validation ticket was rerun). If you rerun on another model before recording, read the figures from
 that run's report instead.

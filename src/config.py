@@ -97,8 +97,15 @@ NEVER_AUTO_INTENTS = (
 FALLBACK_INTENT = "unclear_request"
 
 # --- guardrails -------------------------------------------------------------
-# Share of a sentence's meaningful words that must appear in the passages it cites.
+# How a sentence is checked against the passages it cites. Both methods also
+# require every number in the sentence to appear in a cited passage.
+#   overlap     at least GROUNDING_MIN_OVERLAP of its meaningful words appear there
+#   entailment  a local inference model says a cited passage entails it
+# The trade-off between them is measured in evaluation/results/adversarial/report.md.
+GROUNDING_METHOD = os.getenv("GROUNDING_METHOD", "overlap").strip().lower()
 GROUNDING_MIN_OVERLAP = _float("GROUNDING_MIN_OVERLAP", 0.5)
+ENTAILMENT_MODEL = os.getenv("ENTAILMENT_MODEL", "MoritzLaurer/DeBERTa-v3-large-mnli-fever-anli-ling-wanli")
+ENTAILMENT_MIN_SCORE = _float("ENTAILMENT_MIN_SCORE", 0.02)
 
 # --- kill switch ------------------------------------------------------------
 AUTO_RESPOND_ENABLED = os.getenv("AUTO_RESPOND_ENABLED", "true").lower() == "true"

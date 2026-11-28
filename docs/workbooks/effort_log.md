@@ -10,7 +10,7 @@ What I worked on, and how long it took.
 |---|---|
 | Full name | Swapnil Padhi |
 | Project start date | 17 Nov 2026 |
-| Target submission date | 22 Nov 2026 |
+| Target submission date | 28 Nov 2026 |
 | Hours available per week | About 3–4, alongside a full-time job with a delivery deadline the same week |
 
 ## 2. Summary of hours by stage
@@ -21,9 +21,9 @@ What I worked on, and how long it took.
 | 2. Requirements | 2.0 | ≈ 0.5 | −1.5 | The requirements followed directly from the evidence; the formal PRD was written up afterwards |
 | 3. Prompt library | 1.0 | ≈ 0.3 | −0.7 | Only one build prompt runs in the system, plus the judge prompt |
 | 4. Sprint plan | 0.5 | ≈ 0.2 | −0.3 | Small backlog, one person |
-| 5. Build and revision | 15.0 | ≈ 4.5 | −10.5 | AI-assisted build; most of my time went on checking thresholds, the free-model switch, monitoring and the improvement round on 22 Nov |
-| 6. Report, video, packaging | 6.0 | ≈ 2.5 | −3.5 | Report and scripts drafted with the assistant; my time went on reading, correcting and recording |
-| Total | 27.5 | ≈ 9.0 | −18.5 | |
+| 5. Build and revision | 15.0 | ≈ 6.5 | −8.5 | AI-assisted build; most of my time went on checking thresholds, the free-model switch, monitoring, the improvement round on 22 Nov and the adversarial tests on 28 Nov |
+| 6. Report, video, packaging | 6.0 | ≈ 2.1 + video | open | Report and scripts drafted with the assistant; my time went on reading, correcting and recording |
+| Total | 27.5 | ≈ 10.6 + video | | |
 
 ## 3. Week one: daily entries (week of 16 Nov)
 
@@ -41,7 +41,7 @@ What I worked on, and how long it took.
 | 18 Nov 2026 | Demo page on the API, architecture diagram, walked through what the system does end to end | 5 | ≈ 0.5 | `src/static/index.html`; Mermaid diagram | No |
 | 18 Nov 2026 | Secret scan, first commit, private GitHub repository, CI | 6 | ≈ 0.2 | `swapnil18800/cloudserve-support-triage`; CI passed | No |
 
-## 4. Week two: daily entries (22 Nov)
+## 4. Week two: daily entries (22 to 28 Nov)
 
 | Date | Task | Stage | Hours | What it produced | Blocked by anything? |
 |---|---|---|---|---|---|
@@ -53,11 +53,15 @@ What I worked on, and how long it took.
 | 22 Nov 2026 | Read the marks distribution, compared each gap against its target, and wrote the improvement PRD (reranker, precedent vote, per-intent thresholds, prompt, short tickets, urgency, model reliability) | 2, 5 | ≈ 0.5 | `docs/improvement_prd.md` | No |
 | 22 Nov 2026 | Improvement round: cross-validation script, five candidate changes measured on the development tickets, three rejected; token-limit fix, full-article context, fallback model, prompt v2.0; final validation run | 5 | ≈ 1.0 | `evaluation/cv.py`; PR-01 v2.0; `validation_free_model_v3` | My own kill-switch test on the demo page stopped the first rerun partway; reran |
 | 22 Nov 2026 | Read through the report and workbooks, corrected the declaration, packaged the archive | 6 | ≈ 0.5 | Submission archive | No |
-| 22 Nov 2026 | Recorded the video | 6 | ≈ 0.7 | `SwapnilPadhi_Capstone_Video.mp4` | |
+| 22 Nov 2026 | Found the demo page hard to use on camera (citations not clickable, samples only, no history); had it redesigned and tested every demo case | 5 | ≈ 0.5 | New demo page: clickable citations, typed tickets, live model calls, session sidebar | Native dropdowns did not open in the embedded browser; replaced |
+| 28 Nov 2026 | Learned to run the system and read the decision log; moved the project into my GitHub folder | 6 | ≈ 0.3 | — | No |
+| 28 Nov 2026 | Questioned the architecture: why classify first, who says some tickets never go to the model, and whether regex guardrails for commitments and prompt injection are robust. Asked for a test set in new wording and an entailment check | 5 | ≈ 1.5 | `data/adversarial/`, `evaluation/adversarial.py`, `src/entailment.py`; report section 7.8 | The injection patterns caught 1 of 15; entailment would block 1 in 6 real answers, so it ships off |
 
 ## 5. Week three: daily entries
 
-Not used: the project was submitted at the end of week two.
+| Date | Task | Stage | Hours | What it produced | Blocked by anything? |
+|---|---|---|---|---|---|
+| _To fill_ | Record the video (two takes) | 6 | _To fill_ | `SwapnilPadhi_Capstone_Video.mp4` | |
 
 ## 6. Estimates against reality
 
@@ -84,4 +88,4 @@ Sign to confirm that this record is an accurate account of your own work on this
 
 | Full name | Signature | Date | Total hours recorded |
 |---|---|---|---|
-| Swapnil Padhi | *Swapnil Padhi* | 22 Nov 2026 | ≈ 9.0 |
+| Swapnil Padhi | *Swapnil Padhi* | _date of submission_ | ≈ 10.6 + video |

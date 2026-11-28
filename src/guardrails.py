@@ -151,27 +151,42 @@ NUMBER_WORDS = {
 }
 
 
-def check_grounding(draft: Draft, passages: list[Passage]) -> Check:
+def check_grounding(draft: Draft, passages: list[Passage], method: str = "") -> Check:
     """Every sentence must be backed by the passages it cites.
 
     Two tests. Any number in the sentence must appear in a cited passage,
     because invented limits and durations are the most damaging kind of
-    error. And at least GROUNDING_MIN_OVERLAP of the sentence's meaningful
-    words must appear in the cited passages.
+    error. And the sentence must be supported by the cited passages, by one of
+    two methods (GROUNDING_METHOD):
+
+      overlap     at least GROUNDING_MIN_OVERLAP of its meaningful words appear in them
+      entailment  an inference model gives at least ENTAILMENT_MIN_SCORE that a
+                  cited passage entails it (src/entailment.py)
     """
+    method = (method or config.GROUNDING_METHOD).lower()
+    if method not in ("overlap", "entailment"):
+        raise ValueError(f"unknown grounding method: {method}")
     by_id = {p.passage_id: p for p in passages}
+    cited_by_sentence = [[by_id[c] for c in s.citations if c in by_id] for s in draft.sentences]
     findings = []
-    for number, sentence in enumerate(draft.sentences, start=1):
-        cited = [by_id[c] for c in sentence.citations if c in by_id]
+    for number, (sentence, cited) in enumerate(zip(draft.sentences, cited_by_sentence), start=1):
         source = " ".join(f"{p.title} {p.text}" for p in cited)
         source_lower = source.lower()
         for figure in re.findall(r"\d+(?:\.\d+)?", sentence.text):
             word = NUMBER_WORDS.get(figure)
             if figure not in source_lower and not (word and word in source_lower):
                 findings.append(f"sentence {number} states '{figure}', which is not in the cited passage")
-        support = sentence_support(sentence.text, source)
-        if support < config.GROUNDING_MIN_OVERLAP:
-            findings.append(f"sentence {number} is only {support:.0%} supported by its citations: '{sentence.text[:80]}'")
+        if method == "overlap":
+            support = sentence_support(sentence.text, source)
+            if support < config.GROUNDING_MIN_OVERLAP:
+                findings.append(f"sentence {number} is only {support:.0%} supported by its citations: '{sentence.text[:80]}'")
+    if method == "entailment":
+        from src import entailment
+
+        scores = entailment.support_scores([(s.text, cited) for s, cited in zip(draft.sentences, cited_by_sentence)])
+        for number, (sentence, score) in enumerate(zip(draft.sentences, scores), start=1):
+            if score < config.ENTAILMENT_MIN_SCORE:
+                findings.append(f"sentence {number} is not entailed by its citations (score {score:.2f}): '{sentence.text[:80]}'")
     return _result("grounding", findings)
 
 

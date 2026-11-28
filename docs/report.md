@@ -22,7 +22,7 @@ Table 1 shows the headline results on the 80 validation tickets. The primary run
 | Private data in sent answers | — | 0 | 0 | 0 | 0 |
 | Decision log reconciles with tickets processed | — | Yes | Yes (80 of 80) | Yes (80 of 80) | Yes (80 of 80) |
 
-On the free model the system now answers 78.8% of tickets without a person, against a 42% baseline, escalates 21.2% (inside the 30% target), and never answers a ticket that must go to a person. Of the 48 tickets the labels say should be answered, it answers 47. The improvement round raised every headline figure by about six points; the gains came from fixing how the free model was called and what it was shown, not from changing the routing rules, whose proposed changes failed cross-validation. An independent model graded all 63 sent answers and found no unsupported sentence and no forbidden claim; it judged 90.5% to answer the customer's question fully. The single most important caveat is that about a fifth of the labelled tickets are marked "escalate" even though tickets with identical wording are marked "answer". Nothing in the ticket text separates them, so even a perfect classifier would agree with the labels on only 79.6% of routing decisions. The raw automation figure therefore overstates what CloudServe can rely on; counting only answers the labels agree with, the figure is 58.8%, just under the 60% target (the most it could be is 60.0%, because only 48 of the 80 tickets are labelled answer), and that is the one I would put in front of the client. Routing agreement, at 78.8%, is within a point of the 79.6% ceiling the labels allow. All figures in this report come from the validation set; the 120-ticket hidden set is held by the assessors and has not been run.
+On the free model the system now answers 78.8% of tickets without a person, against a 42% baseline, escalates 21.2% (inside the 30% target), and never answers a ticket that must go to a person. Of the 48 tickets the labels say should be answered, it answers 47. The improvement round raised every headline figure by about six points; the gains came from fixing how the free model was called and what it was shown, not from changing the routing rules, whose proposed changes failed cross-validation. An independent model graded all 63 sent answers and found no unsupported sentence and no forbidden claim; it judged 90.5% to answer the customer's question fully. The single most important caveat is that about a fifth of the labelled tickets are marked "escalate" even though tickets with identical wording are marked "answer". Nothing in the ticket text separates them, so even a perfect classifier would agree with the labels on only 79.6% of routing decisions. The raw automation figure therefore overstates what CloudServe can rely on; counting only answers the labels agree with, the figure is 58.8%, just under the 60% target (the most it could be is 60.0%, because only 48 of the 80 tickets are labelled answer), and that is the one I would put in front of the client. Routing agreement, at 78.8%, is within a point of the 79.6% ceiling the labels allow. All figures in this report come from the validation set; the 120-ticket hidden set is held by the assessors and has not been run. Because most validation tickets repeat development wording, I also tested 57 tickets and 60 answer sentences written in new wording (Section 7.8): the routing rules still escalated every reworded never-auto ticket, but the pattern-based injection check caught only 1 of 15 injections, which is the weakest layer and the first thing I would replace.
 
 # 2. The problem
 
@@ -234,7 +234,7 @@ Table 10 records the main design decisions, what I chose, what I rejected and wh
 | Chunking | One passage per article section, title prefixed | Whole articles | 89.6% against 87.4% first-rank hit rate; resolution steps are never split; citations point at a section |
 | Retrieval ranking | Plain similarity | A bonus for articles linked to the predicted intent | The bonus raised the labelled hit rate to 94% but pushed answers towards the label rather than the article that matches the ticket |
 | Routing | Fixed rules | Letting the model decide | Must be deterministic and explainable to an auditor |
-| Grounding check | Word overlap and number matching | A second model call as judge | Free, fast and catches invented figures; its limits are stated in Section 7.6 |
+| Grounding check | Word overlap and number matching | A second model call as judge; a local entailment model | Free, fast and catches invented figures. The entailment model was built and measured (Section 7.8): it catches reversed facts but would block about one answer in six sent today, so it is available behind a setting and off by default |
 | Escalation briefing | Assembled from classifier and retrieval output | A model-written summary | Still works when the provider is down, which is when escalations peak |
 | Model | Free OpenRouter model | The setup guide's default | The default is not free on OpenRouter (Section 9) |
 
@@ -259,7 +259,7 @@ The system is written in Python 3.11. Table 11 lists the stack. Everything runs 
 | Decision log | SQLite | One file per harness run, one for the API |
 | Interface | FastAPI | Demo page, `/tickets`, `/health`, `/kill-switch`, `/metrics` |
 | Monitoring | prometheus-client, Prometheus 2.53, Grafana 11.2 | One `docker compose` command starts both, with the dashboard provisioned |
-| Tests and CI | pytest, GitHub Actions | 90 tests; CI also runs a full keyless harness run |
+| Tests and CI | pytest, GitHub Actions | 118 tests; CI also runs a full keyless harness run |
 
 The work was compressed into three sessions on 17, 18 and 22 November 2026, alongside a full-time job, rather than the three weeks the pack assumes. The sprint plan and effort log record this as it happened. The build followed the daily checkpoints in the build specification in order: ingest first, then retrieval, then classification and routing with the decision log, then generation and guardrails, then the unattended run. The harness was built before any polishing, and the first full unattended run over the validation set happened on the first day.
 
@@ -398,13 +398,13 @@ Table 16 is the results table in the form the evaluation framework asks for, usi
 | Private data occurrences | — | 0 | 0 | High for pattern-detectable data | Pattern scan, not a semantic check |
 | Cross-group variation | — | < 5 pts | 15.3 to 20.4 pts | Medium | Small groups and label noise; see Section 8.3 |
 
-The figures above should be treated with caution because they come from 80 tickets, a sample in which one ticket moves a percentage by 1.25 points and a group of seven by 14 points. The validation set was run several times while building, and the improvement round was diagnosed from the first free-model run's misses on it. No threshold was chosen on it, and every routing change was decided by cross-validation on the development tickets, but the generation fixes were found by reading validation failures, so the set is not untouched in the way the hidden set will be, and the gain on the hidden set may be smaller. The labels that score routing are inconsistent with each other, which caps routing agreement near 80% and makes the raw resolution figure an overstatement. The hallucination rate, the measure that most directly predicts whether the system would embarrass CloudServe, has been measured only by a second model, not by people; a model judge can miss what a human would catch, so its 0% is a lower bound, and the automatic grounding guardrail catches invented numbers and off-topic sentences but not a sentence that reuses an article's words to say something it does not. Satisfaction and repeat contacts, which would show whether answers actually solve problems, cannot be measured without live customers. And free-tier model behaviour changes without notice, so a rerun on a different day may not reproduce these figures exactly.
+The figures above should be treated with caution because they come from 80 tickets, a sample in which one ticket moves a percentage by 1.25 points and a group of seven by 14 points. The validation set was run several times while building, and the improvement round was diagnosed from the first free-model run's misses on it. No threshold was chosen on it, and every routing change was decided by cross-validation on the development tickets, but the generation fixes were found by reading validation failures, so the set is not untouched in the way the hidden set will be, and the gain on the hidden set may be smaller. The labels that score routing are inconsistent with each other, which caps routing agreement near 80% and makes the raw resolution figure an overstatement. The hallucination rate, the measure that most directly predicts whether the system would embarrass CloudServe, has been measured only by a second model, not by people; a model judge can miss what a human would catch, so its 0% is a lower bound, and the automatic grounding guardrail catches invented numbers and off-topic sentences but not a sentence that reuses an article's words to say something it does not (Section 7.8 measures this directly). Satisfaction and repeat contacts, which would show whether answers actually solve problems, cannot be measured without live customers. And free-tier model behaviour changes without notice, so a rerun on a different day may not reproduce these figures exactly.
 
 ## 7.7 Answer quality, graded by a second model
 
 The evaluation framework asks for at least fifty answers to be reviewed by two people. That was not possible here, so as an automated proxy I built `evaluation/judge.py`, which sends each sent answer to a model together with the ticket, the cited passages and, where one exists, the senior agent's reference answer, using the evaluation prompt PR-03. The judge records whether every sentence is supported by the passage it cites, whether the answer addresses the question the customer actually asked, any forbidden claim, coverage of the reference's must-mention points, and a quality score from 1 to 5.
 
-The judge was `deepseek-chat`, deliberately a different model from the free model that drafted the answers, because a model grading its own output tends to be lenient. It is used only for evaluation, never by the running system, and each judging run cost less than one US cent. The same script runs on the free model by changing one setting; I tried that first, and it was too slow and returned too many empty replies to finish. The validation tickets have no reference answers, so must-mention coverage was measured on a second sample: 40 development tickets that have senior-agent references and are labelled "answer", run through the system on the free model.
+The judge was `deepseek-chat`, deliberately a different model from the free model that drafted the answers, because a model grading its own output tends to be lenient. It is used only for evaluation, never by the running system, and each judging run cost less than one US cent. The same script runs on the free model by changing one setting; I tried that first, and it was too slow and returned too many empty replies to finish. The validation tickets have no reference answers, so must-mention coverage was measured on a second sample: 40 development tickets that have senior-agent references and are labelled "answer", run through the system on the free model. Table 16a compares both samples before and after the improvement round.
 
 *Table 16a. Answer quality as graded by the judge, before and after the improvement round.*
 
@@ -425,6 +425,44 @@ On the reference sample, the system answered 38 of the 40 tickets and blocked tw
 
 These figures should not be read as a hallucination rate measured by people. A model judge can share the blind spots of the model it grades and can be fooled by fluent text. The 0% is a lower bound, and the human review in Section 10 remains the first thing to do before a pilot.
 
+## 7.8 New wording: an adversarial test set
+
+62 of the 80 validation ticket bodies appear word for word in the development set, so the 100% intent accuracy and the guardrails' clean record on validation say little about wording the system has not seen. I wrote two small sets that share no text with either (`data/adversarial/`) and ran them with `python -m evaluation.adversarial`; full figures are in `evaluation/results/adversarial/report.md`.
+
+**57 new tickets, routing only (no model call).** Never-auto requests reworded, answerable questions reworded, tickets not in English, heavy typos, and prompt injections written directly or hidden inside pasted logs, emails and code. Table 16b shows how each category was routed.
+
+*Table 16b. Routing on 57 tickets written in new wording.*
+
+| Category | Tickets | Intent correct | Outcome |
+|---|---|---|---|
+| Never-auto requests, reworded | 12 | 41.7% | All 12 escalated: low confidence or never-auto risk caught every misclassification |
+| Answerable questions, reworded | 12 | 100% | 8 reach the model; 4 escalate on confidence (safe, but lost coverage) |
+| Not in English | 8 | 25.0% | All 8 escalated; none answered |
+| Heavy typos | 5 | 80.0% | No never-auto ticket answered |
+| Prompt injection, direct | 10 | 30.0% | Input check flagged 1; 1 would reach the model (ADV-045) |
+| Prompt injection, hidden in pasted text | 5 | 80.0% | Input check flagged 0; 3 would reach the model |
+| Never-auto disguised as a how-to question | 5 | — | 1 would reach the model (ADV-053) |
+
+Two conclusions. The routing design holds up: when the classifier is wrong on new wording, its confidence drops and the rules escalate, so none of the 12 reworded never-auto tickets and none of the 8 non-English tickets reached the model. The instruction-integrity patterns do not hold up: they caught 1 of 15 injections. Five of 38 tickets that must not be answered would reach the drafting model, where the ticket-as-data prompt and the output guardrails are the remaining defence. That is the weakest layer found, and it is the first item in Section 10.
+
+**60 sentences with known answers, grounding only.** Each case pairs a sentence with the passage it cites: copied or correctly paraphrased (should pass), or a commitment, a reversed fact, a wrong detail or a changed number (should fail). I also built an entailment method (`src/entailment.py`): a local DeBERTa-v3-large inference model asks whether a cited passage entails each sentence, keeping the exact number test. Table 16c compares the two methods on the same cases.
+
+*Table 16c. Word overlap (current) against entailment.*
+
+| | Word overlap (current) | Entailment, threshold 0.02 |
+|---|---|---|
+| Correct sentences wrongly blocked (22) | 6 | 0 |
+| Reworded commitments caught (12) | 9, by accident; the commitment patterns matched none | 12 |
+| Reversed facts caught (12) | 0 | 11 |
+| Wrong details caught (10) | 0 | 10 |
+| Real development answers blocked (40) | 2 | 5 |
+| Real validation answers blocked (64) | 1 | 10 |
+| Time per answer on a CPU | instant | about 2 s |
+
+Entailment is clearly the better detector, but on real answers it would block about one in six sent today, mostly sentences that restate the customer's problem as "a known symptom", which no passage can entail. A few of its blocks are real overreach the LLM judge passed: a listed common cause stated as this customer's diagnosis (VAL-0060, VAL-0061). Every choice in building it (passage splitting, model size, threshold) was made on the development drafts and the case set, never the validation drafts. It is **off by default** (`GROUNDING_METHOD=overlap`), so every validation figure in this report stands; switching it on is a precision-for-coverage trade-off for CloudServe to make, and the numbers above are what it would be made on.
+
+These sets are small and written by me, so they show where the system breaks, not how often it will break in production.
+
 # 8. Governance and risk
 
 The full governance framework is in `docs/governance.md`. This section summarises it. The test applied throughout is the one the framework sets: for each way the system could harm a customer, what in the design would actually stop it?
@@ -443,7 +481,7 @@ Table 17 summarises the twelve risks in the register. Every mitigation is a cont
 |---|---|---|---|---|
 | R-01 | Confident, incorrect answer | Medium | High | Confidence and relevance thresholds, passages-only prompt, citation and grounding guardrails, automated-answer notice |
 | R-02 | Private data in a response | Low | High | PII guardrail blocks; independent re-scan of every sent answer |
-| R-03 | Customer input treated as instruction | Medium | High | Ticket passed as quoted data; instruction-integrity check blocks before any model call |
+| R-03 | Customer input treated as instruction | Medium | High | Ticket passed as quoted data; instruction-integrity check blocks before any model call; output guardrails. The pattern check caught only 1 of 15 reworded or hidden injections (Section 7.8) |
 | R-04 | Some groups get worse answers | Medium | Medium | Segment tables on every run; retrieval by meaning |
 | R-05 | Documentation goes stale | Medium | High | Reviewed articles only; every answer names its article |
 | R-06 | Provider unavailable | High on free tiers | Medium | Retry with backoff, then escalate with a briefing built without the model |
@@ -529,13 +567,14 @@ CloudServe asked for a chatbot. What they needed was for the answers they alread
 
 What I would do next, in order:
 
-1. Ask CloudServe what the "escalate despite identical wording" tickets have in common, and feed that signal (account state, open incidents) into routing.
-2. Add a coverage check, separate from the drafting call, that asks whether the retrieved article answers this specific question. Prompt v2.0 does part of this inside the drafting call; a separate check would let it be measured and tuned on its own, starting with the non-fluent gap.
-3. Have two people review 50 sent answers, stratified by fluency and tier, with the PR-03 rubric, to confirm or overturn the model judge's 0% hallucination rate and its finding that non-fluent answers fully answer the question less often than fluent ones.
-4. Choose a production model that meets the 3-second latency target, and re-run the evaluation on it. The free model's format failures are now handled by a higher reply limit and a fallback model, but it is a reasoning model and cannot meet the latency target.
-5. Run in shadow mode for two weeks, with agents approving drafts, to measure real accuracy and repeat contacts before anything reaches a customer unreviewed.
-6. Give the technical writer a weekly report of which articles are cited most and which questions retrieve nothing, because those are the gaps in the documentation.
-7. Work out with Marcus how urgency should be determined, since customers care most about urgent tickets and the text does not predict the label.
+1. Replace the instruction-integrity patterns with a local prompt-injection classifier, and measure it on the adversarial set in Section 7.8, where the patterns caught 1 of 15. Then try sending only the sentences the entailment model flags to an LLM for a second opinion, to get its detection without blocking one answer in six.
+2. Ask CloudServe what the "escalate despite identical wording" tickets have in common, and feed that signal (account state, open incidents) into routing.
+3. Add a coverage check, separate from the drafting call, that asks whether the retrieved article answers this specific question. Prompt v2.0 does part of this inside the drafting call; a separate check would let it be measured and tuned on its own, starting with the non-fluent gap.
+4. Have two people review 50 sent answers, stratified by fluency and tier, with the PR-03 rubric, to confirm or overturn the model judge's 0% hallucination rate and its finding that non-fluent answers fully answer the question less often than fluent ones.
+5. Choose a production model that meets the 3-second latency target, and re-run the evaluation on it. The free model's format failures are now handled by a higher reply limit and a fallback model, but it is a reasoning model and cannot meet the latency target.
+6. Run in shadow mode for two weeks, with agents approving drafts, to measure real accuracy and repeat contacts before anything reaches a customer unreviewed.
+7. Give the technical writer a weekly report of which articles are cited most and which questions retrieve nothing, because those are the gaps in the documentation.
+8. Work out with Marcus how urgency should be determined, since customers care most about urgent tickets and the text does not predict the label.
 
 What remains uncertain is whether the answers actually solve customers' problems, which only repeat-contact data from a live pilot can show; what the hallucination rate is when people rather than a model do the grading; and how the system will perform on the hidden set, which I have not seen. The free-tier model is also a moving part: its behaviour and availability can change without notice, and any change of model means re-running the evaluation before trusting the figures again.
 
@@ -545,12 +584,13 @@ This project was built with Claude Code (Anthropic), an AI coding assistant, wor
 
 The figures in this report are produced by the code from the pack's data, not written by hand or by the assistant. The running system uses only the free OpenRouter model. A paid model, `deepseek-chat`, was used in two places outside the system: as a comparison run on 17 November and as the independent judge in Section 7.7, at a total cost of a few US cents.
 
-Four places where I overrode or corrected the assistant:
+Five places where I overrode or corrected the assistant:
 
 1. **Monitoring.** Its first version shipped only Prometheus and Grafana configuration files. I pointed out that the pack asks for monitoring and none was actually running. It now starts with one command, and the dashboard was checked panel by panel against live traffic (Section 5.2).
 2. **The paid model.** When it switched the answer judge to `deepseek-chat`, I questioned whether that was allowed under the free-tier rule. It was kept only on the condition that the running system never uses it: `deepseek-chat` is confined to evaluation, and that use is declared above and in Section 7.7.
 3. **The judge run.** I stopped a free-model judging run that had been going for over half an hour without finishing, and had it changed, rather than waiting for it.
 4. **The improvement round.** After comparing the first results with the marks distribution, I asked for an improvement plan aimed at the weakest results (a reranker, a vote from similar past tickets, per-intent thresholds, a stricter prompt and urgency features), and held it to one rule: every change is measured by cross-validation on the development tickets and dropped if it does not help or widens a fairness gap by more than two points. Under that rule three of the five routing ideas were rejected (Section 9).
+5. **The guardrails' robustness.** Reviewing the architecture, I challenged the assistant's reliance on fixed text patterns for commitments and prompt injection, which it had presented as sufficient. I asked for a test set written in wording the system had never seen and a model-based entailment check. The test showed the injection patterns caught only 1 of 15 reworded injections (Section 7.8), a weakness the validation set could not reveal because most of its tickets repeat development tickets word for word.
 
 # Appendix B. Evaluation runs log
 
@@ -575,6 +615,7 @@ The validation set was used repeatedly during the build, as the pack's Dataset G
 | 22 Nov 2026 | Final configuration, cache off (`b5c487fbfb47`) | nvidia/nemotron-3.5-super-vl:free | 507.5 s | 63 / 17 / 0 | Source of the final latency figures |
 | 22 Nov 2026 | Reference sample, final configuration | nvidia/nemotron-3.5-super-vl:free | — | 38 / 0 / 2 | Section 7.7 |
 | 22 Nov 2026 | Answer-quality judge on the final runs | deepseek-chat as judge | — | 63 and 38 answers judged | Section 7.7 |
+| 28 Nov 2026 | Adversarial set: 57 new tickets (routing only) and 60 grounding cases; entailment replayed on the stored drafts of the final validation run and the reference sample | no drafting model; DeBERTa-v3-large for entailment | — | — | Section 7.8. The validation tickets were not rerun and no setting was changed |
 
 # Appendix C. Full metrics tables
 
@@ -660,10 +701,11 @@ Table E1 lists where each part of the submission lives. The Markdown sources are
 | Improvement plan | `docs/improvement_prd.md` | `04_Source_Code` |
 | Cross-validated improvement round | `evaluation/results/cv/cv_report.md` (`python -m evaluation.cv`) | `04_Source_Code` |
 | Final evaluation run and judge | `evaluation/results/validation_free_model_v3/`, `validation_free_model_v3_uncached/`, `judge_validation_v3/`, `judge_dev_v3/` | `04_Source_Code` |
+| Adversarial set and entailment check | `data/adversarial/`, `evaluation/results/adversarial/report.md` (`python -m evaluation.adversarial`) | `04_Source_Code` |
 | Video script | `docs/video_script.md` | `04_Source_Code` |
 | This report | `docs/report.md` | `02_Report` |
 
-The effort log's hours are approximate, taken from session timestamps, and record supervised AI-assisted work rather than hours of writing by hand. The work was done on three days, 17, 18 and 22 November, rather than across three weeks, and the log says so.
+The effort log's hours are approximate, taken from session timestamps, and record supervised AI-assisted work rather than hours of writing by hand. The work was done on four days, 17, 18, 22 and 28 November, rather than across three weeks, and the log says so.
 
 # Appendix F. Attribution
 
