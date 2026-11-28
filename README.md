@@ -273,7 +273,7 @@ The discovery figures are reproduced with `python -m evaluation.discovery`, the 
 | Never-auto tickets answered | 0 | 0 of 14 |
 | Private data in sent answers | 0 | 0 |
 | Citations resolving to passages given to the model | 100% | 100% |
-| Sent answers with an unsupported sentence (LLM judge) | 5% or lower | 0 of 63 |
+| Sent answers with an unsupported sentence (two AI assessors) | 5% or lower | 1 to 2 of 63 (agreement 96.8%) |
 | Answers that fully answer the question (LLM judge) | — | 90.5% |
 | Latency, 95th percentile, cache off | under 3 s | 13.8 s (fails: free reasoning model) |
 | Largest fairness gap | under 5 points | 20.4 points (fails; see the governance doc) |

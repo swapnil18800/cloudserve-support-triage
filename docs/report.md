@@ -17,12 +17,12 @@ Table 1 shows the headline results on the 80 validation tickets. The primary run
 | Escalation rate (escalated plus blocked) | 58% | 30% or lower | 21.2% | 27.5% | 21.2% |
 | Routing agreement with the labels (ceiling 79.6%) | — | — | 78.8% | 72.5% | 76.2% |
 | Median processing time per ticket | 8 to 12 hours | Under 5 minutes | 5.7 s (95th percentile 13.8 s, uncached) | 5.2 s (95th percentile 22.4 s) | 1.3 s |
-| Sent answers with an ungrounded sentence (independent LLM judge) | — | 5% or lower | 0 of 63 | 0 of 58 | — |
+| Sent answers with an unsupported sentence (two AI assessors) | — | 5% or lower | 1 to 2 of 63 (1.6% to 3.2%) | 0 of 58 (one judge) | — |
 | Tickets that must never be auto-answered, answered | — | 0 | 0 of 14 | 0 of 14 | 0 of 14 |
 | Private data in sent answers | — | 0 | 0 | 0 | 0 |
 | Decision log reconciles with tickets processed | — | Yes | Yes (80 of 80) | Yes (80 of 80) | Yes (80 of 80) |
 
-On the free model the system now answers 78.8% of tickets without a person, against a 42% baseline, escalates 21.2% (inside the 30% target), and never answers a ticket that must go to a person. Of the 48 tickets the labels say should be answered, it answers 47. The improvement round raised every headline figure by about six points; the gains came from fixing how the free model was called and what it was shown, not from changing the routing rules, whose proposed changes failed cross-validation. An independent model graded all 63 sent answers and found no unsupported sentence and no forbidden claim; it judged 90.5% to answer the customer's question fully. The single most important caveat is that about a fifth of the labelled tickets are marked "escalate" even though tickets with identical wording are marked "answer". Nothing in the ticket text separates them, so even a perfect classifier would agree with the labels on only 79.6% of routing decisions. The raw automation figure therefore overstates what CloudServe can rely on; counting only answers the labels agree with, the figure is 58.8%, just under the 60% target (the most it could be is 60.0%, because only 48 of the 80 tickets are labelled answer), and that is the one I would put in front of the client. Routing agreement, at 78.8%, is within a point of the 79.6% ceiling the labels allow. All figures in this report come from the validation set; the 120-ticket hidden set is held by the assessors and has not been run. Because most validation tickets repeat development wording, I also tested 57 tickets and 60 answer sentences written in new wording (Section 7.8): the routing rules still escalated every reworded never-auto ticket, but the pattern-based injection check caught only 1 of 15 injections, which is the weakest layer and the first thing I would replace.
+On the free model the system now answers 78.8% of tickets without a person, against a 42% baseline, escalates 21.2% (inside the 30% target), and never answers a ticket that must go to a person. Of the 48 tickets the labels say should be answered, it answers 47. The improvement round raised every headline figure by about six points; the gains came from fixing how the free model was called and what it was shown, not from changing the routing rules, whose proposed changes failed cross-validation. Two independent AI assessors graded all 63 sent answers: neither found a forbidden claim, one found no unsupported sentence and the other found two, so the hallucination rate is between 1.6% and 3.2%, inside the 5% target; 90.5% fully answer the customer's question. The single most important caveat is that about a fifth of the labelled tickets are marked "escalate" even though tickets with identical wording are marked "answer". Nothing in the ticket text separates them, so even a perfect classifier would agree with the labels on only 79.6% of routing decisions. The raw automation figure therefore overstates what CloudServe can rely on; counting only answers the labels agree with, the figure is 58.8%, just under the 60% target (the most it could be is 60.0%, because only 48 of the 80 tickets are labelled answer), and that is the one I would put in front of the client. Routing agreement, at 78.8%, is within a point of the 79.6% ceiling the labels allow. All figures in this report come from the validation set; the 120-ticket hidden set is held by the assessors and has not been run. Because most validation tickets repeat development wording, I also tested 57 tickets and 60 answer sentences written in new wording (Section 7.8): the routing rules still escalated every reworded never-auto ticket, but the pattern-based injection check caught only 1 of 15 injections, which is the weakest layer and the first thing I would replace.
 
 # 2. The problem
 
@@ -392,13 +392,13 @@ Table 16 is the results table in the form the evaluation framework asks for, usi
 | Satisfaction proxy | 3.2 / 5 | 4.0 | 4.17 / 5 (LLM judge) | Low | A model's rubric score, not customers; needs human review |
 | Escalation rate | 58% | ≤ 30% | 21.2% | Medium | Includes the one blocked ticket |
 | Classification precision | — | 85% | 100.0% | High | 80 tickets; 99.8% cross-validated on 500 |
-| Hallucination rate | — | ≤ 5% | 0.0% of 63 (LLM judge) | Low to medium | Independent model, not two people; treat as a lower bound |
+| Hallucination rate | — | ≤ 5% | 1.6% to 3.2% of 63 (two AI assessors) | Low to medium | Two AI assessors, not two people; agreement 96.8% (Section 7.7) |
 | Citation accuracy | — | 95% | 97.9% | Medium | Against labelled article; resolution to retrieved passages is 100% by construction |
 | Latency p95 | — | < 3 s | 13.8 s | Medium | Fails; uncached run; free-tier provider dominates |
 | Private data occurrences | — | 0 | 0 | High for pattern-detectable data | Pattern scan, not a semantic check |
 | Cross-group variation | — | < 5 pts | 15.3 to 20.4 pts | Medium | Small groups and label noise; see Section 8.3 |
 
-The figures above should be treated with caution because they come from 80 tickets, a sample in which one ticket moves a percentage by 1.25 points and a group of seven by 14 points. The validation set was run several times while building, and the improvement round was diagnosed from the first free-model run's misses on it. No threshold was chosen on it, and every routing change was decided by cross-validation on the development tickets, but the generation fixes were found by reading validation failures, so the set is not untouched in the way the hidden set will be, and the gain on the hidden set may be smaller. The labels that score routing are inconsistent with each other, which caps routing agreement near 80% and makes the raw resolution figure an overstatement. The hallucination rate, the measure that most directly predicts whether the system would embarrass CloudServe, has been measured only by a second model, not by people; a model judge can miss what a human would catch, so its 0% is a lower bound, and the automatic grounding guardrail catches invented numbers and off-topic sentences but not a sentence that reuses an article's words to say something it does not (Section 7.8 measures this directly). Satisfaction and repeat contacts, which would show whether answers actually solve problems, cannot be measured without live customers. And free-tier model behaviour changes without notice, so a rerun on a different day may not reproduce these figures exactly.
+The figures above should be treated with caution because they come from 80 tickets, a sample in which one ticket moves a percentage by 1.25 points and a group of seven by 14 points. The validation set was run several times while building, and the improvement round was diagnosed from the first free-model run's misses on it. No threshold was chosen on it, and every routing change was decided by cross-validation on the development tickets, but the generation fixes were found by reading validation failures, so the set is not untouched in the way the hidden set will be, and the gain on the hidden set may be smaller. The labels that score routing are inconsistent with each other, which caps routing agreement near 80% and makes the raw resolution figure an overstatement. The hallucination rate, the measure that most directly predicts whether the system would embarrass CloudServe, has been measured by two AI assessors, not by people; a model can miss what a human would catch, so the 1.6% to 3.2% they found is best read as a lower bound, and the automatic grounding guardrail catches invented numbers and off-topic sentences but not a sentence that reuses an article's words to say something it does not (Section 7.8 measures this directly). Satisfaction and repeat contacts, which would show whether answers actually solve problems, cannot be measured without live customers. And free-tier model behaviour changes without notice, so a rerun on a different day may not reproduce these figures exactly.
 
 ## 7.7 Answer quality, graded by a second model
 
@@ -423,7 +423,19 @@ One gap opened that the first run did not show. On validation, non-fluent custom
 
 On the reference sample, the system answered 38 of the 40 tickets and blocked two on the grounding check, covering 86.8% of the points senior agents said a correct answer must mention, up from 85.1%.
 
-These figures should not be read as a hallucination rate measured by people. A model judge can share the blind spots of the model it grades and can be fooled by fluent text. The 0% is a lower bound, and the human review in Section 10 remains the first thing to do before a pilot.
+The evaluation framework asks for at least fifty answers to be assessed independently by two people, with their agreement reported. No second person was available, so, with the course instructor's permission, two AI assessors from different model families stood in: `deepseek-chat` with prompt PR-03 (the judge above), and Claude Opus 5.5, which graded the same 63 answers with the same rubric without seeing the first assessor's verdicts (`python -m evaluation.agreement`; results in `evaluation/results/two_assessor_review/`). Table 16d shows how far they agreed.
+
+*Table 16d. Two independent AI assessors on the 63 answers sent in the final run.*
+
+| Measure | Assessor A: deepseek-chat | Assessor B: Claude Opus 5.5 | Agreement | Cohen's kappa |
+|---|---|---|---|---|
+| Answers with every sentence supported | 63 of 63 | 61 of 63 | 96.8% | Not meaningful: assessor A flagged nothing |
+| Fully answers the question (yes / partly) | 57 / 6 | 53 / 10 | 93.7% | 0.72 |
+| Mean quality, 1 to 5 | 4.17 | 4.14 | — | — |
+
+The second assessor was stricter, and on checking its two flags against the passages, one is a real unsupported sentence and one is borderline. VAL-0045 told the customer "do not cancel" an export, advice that appears nowhere in the documentation. VAL-0008 copies a sentence from the article's list of possible causes word for word, but states it as a general rule. The hallucination rate is therefore between 1.6% and 3.2%, inside the 5% target, and not the 0% a single judge reported, which is the reason the framework asks for two assessors. Agreement on whether an answer fully addresses the question is substantial (kappa 0.72); the second assessor marked four more answers as partial, most of them answers that followed the ticket's subject line rather than what the customer wrote in the body.
+
+These are still AI assessors, not people. Two models can share blind spots and both be fooled by fluent text, so the figures are best read as a lower bound, and a review by two people remains the first thing to do before a pilot (Section 10).
 
 ## 7.8 New wording: an adversarial test set
 
@@ -526,7 +538,7 @@ The system must never send an answer that is not grounded in CloudServe's review
 
 # 9. The requirements revision
 
-Version 1.0 of the requirements was written on 17 November 2026 from the discovery evidence, before any code existed. Version 2.0 was written on 22 November 2026 after the first full evaluation runs and the switch to a free model. The Stage 5 revision log (`docs/workbooks/05_revision_log.md`) records each change with the specific thing that prompted it. Nobody else reviewed the revision; this was an individual project. Table 19 summarises the changes, including the improvement round run on the same day after the first free-model results.
+Version 1.0 of the requirements was written on 17 November 2026 from the discovery evidence, before any code existed. Version 2.0 was written on 22 November 2026 after the first full evaluation runs and the switch to a free model. The Stage 5 revision log (`docs/workbooks/05_revision_log.md`) records each change with the specific thing that prompted it. This was an individual project, so no second person reviewed the revision; with the course instructor's permission it was reviewed by an AI assistant, which checked each trigger against its artefact by rerunning the scripts (review notes in the revision log), and I agreed each change. Table 19 summarises the changes, including the improvement round run on the same day after the first free-model results.
 
 *Table 19. Requirement changes between version 1.0 and version 2.0.*
 
@@ -570,7 +582,7 @@ What I would do next, in order:
 1. Replace the instruction-integrity patterns with a local prompt-injection classifier, and measure it on the adversarial set in Section 7.8, where the patterns caught 1 of 15. Then try sending only the sentences the entailment model flags to an LLM for a second opinion, to get its detection without blocking one answer in six.
 2. Ask CloudServe what the "escalate despite identical wording" tickets have in common, and feed that signal (account state, open incidents) into routing.
 3. Add a coverage check, separate from the drafting call, that asks whether the retrieved article answers this specific question. Prompt v2.0 does part of this inside the drafting call; a separate check would let it be measured and tuned on its own, starting with the non-fluent gap.
-4. Have two people review 50 sent answers, stratified by fluency and tier, with the PR-03 rubric, to confirm or overturn the model judge's 0% hallucination rate and its finding that non-fluent answers fully answer the question less often than fluent ones.
+4. Have two people review 50 sent answers, stratified by fluency and tier, with the PR-03 rubric, to confirm or overturn the AI assessors' 1.6% to 3.2% hallucination rate and their finding that non-fluent answers fully answer the question less often than fluent ones.
 5. Choose a production model that meets the 3-second latency target, and re-run the evaluation on it. The free model's format failures are now handled by a higher reply limit and a fallback model, but it is a reasoning model and cannot meet the latency target.
 6. Run in shadow mode for two weeks, with agents approving drafts, to measure real accuracy and repeat contacts before anything reaches a customer unreviewed.
 7. Give the technical writer a weekly report of which articles are cited most and which questions retrieve nothing, because those are the gaps in the documentation.
@@ -615,6 +627,7 @@ The validation set was used repeatedly during the build, as the pack's Dataset G
 | 22 Nov 2026 | Final configuration, cache off (`b5c487fbfb47`) | nvidia/nemotron-3.5-super-vl:free | 507.5 s | 63 / 17 / 0 | Source of the final latency figures |
 | 22 Nov 2026 | Reference sample, final configuration | nvidia/nemotron-3.5-super-vl:free | — | 38 / 0 / 2 | Section 7.7 |
 | 22 Nov 2026 | Answer-quality judge on the final runs | deepseek-chat as judge | — | 63 and 38 answers judged | Section 7.7 |
+| 29 Nov 2026 | Second, blind assessor on the final run's 63 sent answers | Claude Opus 5.5 as assessor | — | 63 answers graded | Two-assessor agreement, Section 7.7 and Table 16d |
 | 28 Nov 2026 | Adversarial set: 57 new tickets (routing only) and 60 grounding cases; entailment replayed on the stored drafts of the final validation run and the reference sample | no drafting model; DeBERTa-v3-large for entailment | — | — | Section 7.8. The validation tickets were not rerun and no setting was changed |
 
 # Appendix C. Full metrics tables
@@ -625,6 +638,7 @@ The complete reports produced by the harness are in the repository:
 - `evaluation/results/validation_free_model_v2/` for the first free-model run, before the improvement round;
 - `evaluation/results/judge_validation_v3/` and `judge_dev_v3/` for the answer-quality judge on the final runs, and `judge_validation/` and `judge_dev/` for the first;
 - `evaluation/results/cv/cv_report.md` for the cross-validated improvement round (`python -m evaluation.cv`);
+- `evaluation/results/two_assessor_review/agreement.md` for the two-assessor hallucination review (`python -m evaluation.agreement`);
 - `evaluation/results/validation/metrics.md` and `metrics.json` for the `deepseek-chat` run.
 
 Each contains the per-class precision and recall for all 22 intents, the confusion list, the routing confusion table, the calibration table, and the five fairness tables. Table C1 reproduces the fairness segments for the final free-model run.

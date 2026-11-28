@@ -22,8 +22,8 @@ What I worked on, and how long it took.
 | 3. Prompt library | 1.0 | ≈ 0.3 | −0.7 | Only one build prompt runs in the system, plus the judge prompt |
 | 4. Sprint plan | 0.5 | ≈ 0.2 | −0.3 | Small backlog, one person |
 | 5. Build and revision | 15.0 | ≈ 6.5 | −8.5 | AI-assisted build; most of my time went on checking thresholds, the free-model switch, monitoring, the improvement round on 22 Nov and the adversarial tests on 28 Nov |
-| 6. Report, video, packaging | 6.0 | ≈ 2.1 + video | open | Report and scripts drafted with the assistant; my time went on reading, correcting and recording |
-| Total | 27.5 | ≈ 10.6 + video | | |
+| 6. Report, video, packaging | 6.0 | ≈ 2.5 + video | open | Report and scripts drafted with the assistant; my time went on reading, correcting and recording |
+| Total | 27.5 | ≈ 11.0 + video | | |
 
 ## 3. Week one: daily entries (week of 16 Nov)
 
@@ -61,6 +61,7 @@ What I worked on, and how long it took.
 
 | Date | Task | Stage | Hours | What it produced | Blocked by anything? |
 |---|---|---|---|---|---|
+| 29 Nov 2026 | Checked the package against the submission guide; committed the 28 Nov work; arranged the two-assessor answer review and the review of the PRD revision; signed this log | 6 | ≈ 0.4 | Two-assessor agreement report; revision log reviewed | No second person available; AI assessors used with the instructor's permission |
 | _To fill_ | Record the video (two takes) | 6 | _To fill_ | `SwapnilPadhi_Capstone_Video.mp4` | |
 
 ## 6. Estimates against reality
@@ -88,4 +89,4 @@ Sign to confirm that this record is an accurate account of your own work on this
 
 | Full name | Signature | Date | Total hours recorded |
 |---|---|---|---|
-| Swapnil Padhi | *Swapnil Padhi* | _date of submission_ | ≈ 10.6 + video |
+| Swapnil Padhi | *Swapnil Padhi* | _date of submission_ | ≈ 11.0 + video |
