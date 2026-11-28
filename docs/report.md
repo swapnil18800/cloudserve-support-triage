@@ -713,13 +713,13 @@ Table E1 lists where each part of the submission lives. The Markdown sources are
 | Document | Source in the repository | In the archive |
 |---|---|---|
 | Stage 1 Discovery Workbook | `docs/workbooks/01_discovery_workbook.md` | `03_Workbooks` |
-| Stage 2 PRD, version 1.0 | `docs/workbooks/02_prd_v1.md` | `03_Workbooks` |
-| Stage 2 PRD, version 2.0 | `docs/workbooks/02_prd_v2.md` | `03_Workbooks` |
+| Stage 2 PRD, version 1.0 | `docs/workbooks/02_prd_v1.md` | `04_Source_Code` |
+| Stage 2 PRD, version 2.0 (the requirements workbook) | `docs/workbooks/02_prd_v2.md` | `03_Workbooks` |
 | Stage 3 Prompt Library | `docs/workbooks/03_prompt_library.md` | `03_Workbooks` |
 | Stage 4 Sprint Plan | `docs/workbooks/04_sprint_plan.md` | `03_Workbooks` |
 | Stage 5 PRD Revision Log | `docs/workbooks/05_revision_log.md` | `03_Workbooks` |
 | Effort Log | `docs/workbooks/effort_log.md` | `03_Workbooks` |
-| Governance Framework | `docs/governance.md` | `03_Workbooks` |
+| Governance Framework | `docs/governance.md` | `04_Source_Code` (summarised in Section 8) |
 | Architecture | `docs/architecture.md` | `04_Source_Code` |
 | Design decisions | `docs/decisions.md` | `04_Source_Code` |
 | Improvement plan | `docs/improvement_prd.md` | `04_Source_Code` |
