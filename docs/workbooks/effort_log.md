@@ -62,7 +62,7 @@ What I worked on, and how long it took.
 | Date | Task | Stage | Hours | What it produced | Blocked by anything? |
 |---|---|---|---|---|---|
 | 29 Nov 2026 | Checked the package against the submission guide; committed the 28 Nov work; arranged the answer review (two AI assessors, whose verdicts Jyotsna and Aman then reviewed) and an AI review of the PRD revision; signed this log | 6 | ≈ 0.4 | Two-assessor agreement report; revision log reviewed | No second person available; AI assessors used with the instructor's permission |
-| 29 Nov 2026 | Recorded the video (several takes), working from the script and the live demo page | 6 | ≈ 4.0 | `SwapnilPadhi_Capstone_Video.mp4`, shared separately from the archive | The first takes ran long; re-recorded |
+| 28 Nov 2026 | Recorded the video (several takes), working from the script and the live demo page | 6 | ≈ 4.0 | `SwapnilPadhi_Capstone_Video.mp4`, shared separately from the archive | The first takes ran long; re-recorded |
 
 ## 6. Estimates against reality
 
