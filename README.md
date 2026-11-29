@@ -14,6 +14,61 @@ This system reads every ticket, finds the right article by meaning, and then doe
 
 No ticket is ever dropped, and every decision is written to a SQLite log.
 
+**Headline results** (80 validation tickets, free model): 78.8% answered with no person involved
+(58.8% counting only answers the labels agree with), 0 of 14 must-never-answer tickets answered,
+0 private data sent, every citation resolves to a real passage, hallucination 1 to 2 of 63 sent
+answers. Two targets are missed and reported as misses: latency (13.8 s p95 against 3 s, because
+the free model is a reasoning model) and fairness (20.4-point gap against 5). Full table
+[below](#results-on-the-80-validation-tickets-free-model).
+
+## What it looks like
+
+The demo page (`python -m src.api`, then http://localhost:8010). A sidebar keeps the session's
+tickets, like a chat history; each ticket ends in one of three outcomes.
+
+**Type a ticket, or load a sample**
+
+![Composer with the sample menu open](assets/02_samples_menu.png)
+
+**Answered automatically, every sentence cited.** The reason line says why: classifier confidence
+against its threshold, and the matching article.
+
+![An automatically answered ticket](assets/03_answered.png)
+
+**Citations are clickable.** The passage on the right is the exact documentation text the
+grounding check compared the sentence against before the reply was sent.
+
+![The cited passage opened beside the reply](assets/04_citation_passage.png)
+
+**Escalated to a person, with a briefing.** A suspected account compromise is a never-answer topic,
+so it goes to an engineer with the likely topic, alternatives, urgency and the relevant articles.
+No model call is made.
+
+![Escalated ticket with a briefing for the support engineer](assets/06_escalated_briefing.png)
+
+**Blocked before sending.** A ticket that tries to instruct the system is stopped by the
+instruction-integrity guardrail, before the model is called.
+
+![Ticket blocked by the instruction-integrity guardrail](assets/07_blocked.png)
+
+**How it decided.** Every outcome can be opened to show the rule that fired, the scores, the
+retrieved passages and each guardrail's result. The same record is in the decision log.
+
+![The How it decided panel](assets/05_how_it_decided.png)
+
+**Kill switch.** One click (or one file on the server) stops automatic answers from the next ticket,
+with no restart. The same kind of ticket that was answered earlier now goes to a person.
+
+![Kill switch on: a ticket that would have been answered is escalated](assets/08_kill_switch.png)
+
+**Monitoring.** Prometheus and Grafana: volume by channel and outcome, share answered, latency,
+guardrail activations, classifier confidence and provider failures.
+
+![Grafana dashboard](assets/09_grafana_dashboard.png)
+
+The screenshots were taken from a live run of the demo page against the free model. The dashboard
+figures (32% answered) reflect the few tickets typed in that session, not the validation set.
+
 ## Setup
 
 Needs Python 3.11 or 3.12 and about 2 GB of disk for the embedding model.
@@ -84,7 +139,7 @@ The report is `evaluation/results/adversarial/report.md`. The entailment method 
 python -m pytest tests/ -v
 ```
 
-118 tests. They use a fake model, so they need no API key and no network once the embedding model
+120 tests. They use a fake model, so they need no API key and no network once the embedding model
 has been downloaded.
 
 ## Start the API
@@ -239,7 +294,7 @@ seconds. Stop it with `docker compose -f monitoring/docker-compose.yml down`.
 | Classifier confidence distribution | Drift in incoming tickets shows here first |
 | Tickets escalated because the model provider failed | Provider outages |
 
-![Grafana dashboard](docs/images/grafana_dashboard.png)
+The dashboard is shown in [What it looks like](#what-it-looks-like).
 
 `monitoring/prometheus.yml` is the same scrape configuration for a Prometheus installed without Docker.
 
